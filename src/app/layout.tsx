@@ -19,7 +19,7 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true,
     title: "Dukaan Pro",
-    statusBarStyle: "black-translucent",
+    statusBarStyle: "default",
   }
 };
 
@@ -30,7 +30,7 @@ export const viewport = {
   minimumScale: 1,
   userScalable: false,
   viewportFit: "cover",
-  themeColor: "#0b132b",
+  themeColor: "#ffffff",
 };
 
 export default function RootLayout({

@@ -151,7 +151,7 @@ export default function DashboardOverview() {
                 <div className="w-full h-full flex items-center justify-center text-zinc-400 font-medium">Loading Chart...</div>
             ) : (
                 <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={salesData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                  <AreaChart data={salesData} margin={{ top: 10, right: 10, left: -20, bottom: 16 }}>
                     <defs>
                       <linearGradient id="colorSales" x1="0" y1="0" x2="0" y2="1">
                         <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.3}/>
@@ -167,8 +167,8 @@ export default function DashboardOverview() {
                       dataKey="name" 
                       axisLine={false} 
                       tickLine={false} 
-                      tick={{fill: '#a1a1aa', fontSize: 13, fontWeight: 600}}
-                      dy={15}
+                      tick={{fill: '#a1a1aa', fontSize: 12, fontWeight: 600}}
+                      dy={8}
                     />
                     <YAxis   
                       axisLine={false} 

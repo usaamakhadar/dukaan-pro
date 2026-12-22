@@ -73,6 +73,7 @@ export default function POSPage() {
   const [selectedCustomer, setSelectedCustomer] = useState<any>(null);
   const [isCameraOpen, setIsCameraOpen] = useState(false);
   const [isCartOpenMobile, setIsCartOpenMobile] = useState(false);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [showReceipt, setShowReceipt] = useState(false);
   const [lastSaleData, setLastSaleData] = useState<any>(null);
 
@@ -689,28 +690,29 @@ export default function POSPage() {
       <div className="flex-1 bg-[#f9f9fb] flex flex-col overflow-hidden">
         
         {/* Top Header */}
-        <header className="h-16 md:h-20 px-3 md:px-8 flex items-center justify-between bg-white shrink-0 border-b border-zinc-200 shadow-xs z-10 w-full max-w-[100vw] overflow-hidden">
-          <div className="flex items-center flex-1">
+        <header className="pt-[env(safe-area-inset-top)] bg-white shrink-0 border-b border-zinc-200 shadow-xs z-20 w-full max-w-[100vw]">
+          <div className="h-14 md:h-20 px-3 md:px-8 flex items-center justify-between w-full">
+          <div className="flex items-center flex-1 min-w-0">
              {/* MOBILE MENU TRIGGER */}
-             <Sheet>
+             <Sheet open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>
                <SheetTrigger
                   render={
-                    <Button variant="ghost" size="icon" className="md:hidden mr-3">
-                       <Menu className="h-6 w-6 text-zinc-600" />
+                    <Button variant="ghost" size="icon" className="md:hidden mr-2 h-10 w-10 rounded-xl bg-zinc-100/80 hover:bg-zinc-200/80 shrink-0">
+                       <Menu className="h-5 w-5 text-[#0b132b]" />
                     </Button>
                   }
                />
-               <SheetContent side="left" className="bg-[#0b132b] border-none text-zinc-400 p-0 w-[240px] flex flex-col justify-between">
+               <SheetContent side="left" className="bg-[#0b132b] border-none text-zinc-400 p-0 w-[260px] pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] flex flex-col justify-between overflow-y-auto">
                   <div>
-                    <SheetHeader className="p-8 pb-10 text-left border-none">
+                    <SheetHeader className="p-6 pb-8 text-left border-none">
                        <SheetTitle className="text-xl font-bold text-white tracking-wide">Dukaan Pro</SheetTitle>
                        <p className="text-[10px] text-zinc-500 font-bold tracking-widest mt-1 uppercase">POS MOBILE</p>
                     </SheetHeader>
-                    <nav className="px-4 space-y-2">
+                    <nav className="px-4 space-y-1.5">
                       {sidebarLinks.map((link) => (
-                        <Link href={link.href} key={link.label}>
+                        <Link href={link.href} key={link.label} onClick={() => setIsMobileMenuOpen(false)}>
                           <button 
-                            className={`w-full flex items-center px-4 py-4 rounded-xl transition-all ${
+                            className={`w-full flex items-center px-4 py-3.5 rounded-xl transition-all ${
                               link.active 
                                 ? "bg-[#182343] text-white font-medium" 
                                 : "hover:bg-[#182343]/50 hover:text-white"
@@ -722,8 +724,11 @@ export default function POSPage() {
                         </Link>
                       ))}
                       <button 
-                        onClick={handleLogout}
-                        className="w-full flex items-center px-4 py-4 rounded-xl transition-all text-zinc-400 hover:text-red-400 hover:bg-red-500/10 font-medium"
+                        onClick={() => {
+                          setIsMobileMenuOpen(false);
+                          handleLogout();
+                        }}
+                        className="w-full flex items-center px-4 py-3.5 rounded-xl transition-all text-zinc-400 hover:text-red-400 hover:bg-red-500/10 font-medium"
                       >
                         <LogOut className="h-5 w-5 mr-4 text-zinc-400" />
                         {lang === 'en' ? 'Logout' : 'Ka bax'}
@@ -817,6 +822,7 @@ export default function POSPage() {
                 </DialogFooter>
               </DialogContent>
             </Dialog>
+          </div>
           </div>
         </header>
 
@@ -978,6 +984,7 @@ export default function POSPage() {
       {/* 3. RIGHT CART PANEL (Responsive) */}
       <div className={`
         fixed inset-y-0 right-0 z-40 bg-white border-l border-zinc-200 flex flex-col shrink-0 
+        pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] lg:pt-0 lg:pb-0
         transition-transform duration-300 transform 
         lg:relative lg:translate-x-0 lg:w-[380px] lg:z-20 lg:shadow-[-10px_0_15px_-3px_rgba(0,0,0,0.02)]
         ${isCartOpenMobile ? 'translate-x-0 w-[320px] sm:w-[380px] shadow-2xl' : 'translate-x-full w-0 lg:w-[380px]'}
@@ -987,7 +994,7 @@ export default function POSPage() {
         {isCartOpenMobile && (
           <button 
              onClick={() => setIsCartOpenMobile(false)}
-             className="lg:hidden absolute -left-12 top-6 bg-white p-3 rounded-l-2xl shadow-xl border-l border-y border-zinc-100 text-zinc-500"
+             className="lg:hidden absolute -left-12 top-[calc(env(safe-area-inset-top)+1rem)] bg-white p-3 rounded-l-2xl shadow-xl border-l border-y border-zinc-100 text-zinc-500"
           >
              <X className="h-6 w-6" />
           </button>
@@ -1423,7 +1430,7 @@ export default function POSPage() {
        )}
 
        {/* 7. FLOATING MOBILE CART BUTTON */}
-      <div className="lg:hidden fixed bottom-6 right-6 z-30">
+      <div className="lg:hidden fixed bottom-[calc(env(safe-area-inset-bottom)+1.25rem)] right-5 z-30">
         <Button 
           onClick={() => setIsCartOpenMobile(true)}
           className="h-16 w-16 rounded-full bg-[#0b132b] text-white shadow-2xl flex flex-col items-center justify-center relative animate-bounce hover:animate-none"
