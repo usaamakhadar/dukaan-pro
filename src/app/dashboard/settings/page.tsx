@@ -303,12 +303,12 @@ export default function SettingsPage() {
                       <span className="absolute right-6 top-1/2 -translate-y-1/2 text-zinc-300 font-bold">$</span>
                     </div>
                  </div>
-                 <div className="md:col-span-2 space-y-2 bg-zinc-50/50 p-6 rounded-3xl border border-dashed border-zinc-200">
+                 <div className="md:col-span-2 space-y-2 bg-zinc-50/50 p-4 sm:p-6 rounded-3xl border border-dashed border-zinc-200">
                     <label className="text-[10px] font-black text-[#141b2d] uppercase tracking-widest px-2">{lang === 'en' ? 'Currency Exchange (Somaliland Shilling)' : 'Sarrifka Lacagta (SLSH)'}</label>
-                    <div className="flex items-center space-x-4 mt-2">
-                       <span className="text-zinc-500 font-black text-xl">$1.00 = </span>
-                       <Input value={exchangeRate} onChange={(e) => setExchangeRate(e.target.value)} type="number" className="bg-white border-zinc-200 h-16 rounded-2xl px-6 text-2xl font-black text-[#141b2d] flex-1 shadow-sm focus:ring-2 focus:ring-[#141b2d]/5" />
-                       <span className="text-zinc-500 font-black text-xl uppercase tracking-widest">SLSH</span>
+                    <div className="flex items-center gap-2 sm:gap-4 mt-2">
+                       <span className="text-zinc-500 font-black text-base sm:text-xl shrink-0">$1.00 =</span>
+                       <Input value={exchangeRate} onChange={(e) => setExchangeRate(e.target.value)} type="number" className="bg-white border-zinc-200 h-14 sm:h-16 rounded-2xl px-4 sm:px-6 text-xl sm:text-2xl font-black text-[#141b2d] flex-1 min-w-0 shadow-sm focus:ring-2 focus:ring-[#141b2d]/5" />
+                       <span className="text-zinc-500 font-black text-base sm:text-xl uppercase tracking-widest shrink-0">SLSH</span>
                     </div>
                  </div>
               </div>

@@ -39,6 +39,14 @@ export default defineConfig({
         channel: 'chrome',
       },
     },
+    {
+      name: 'mobile-iphone',
+      use: {
+        ...devices['iPhone 14 Pro'],
+        browserName: 'chromium',
+        channel: 'chrome',
+      },
+    },
   ],
 
   /* Run your local dev server before starting the tests */

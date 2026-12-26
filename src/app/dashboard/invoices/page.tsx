@@ -223,17 +223,17 @@ export default function InvoicesPage() {
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto">
-      <div className="mb-6 flex justify-between items-center print:hidden">
+      <div className="mb-4 sm:mb-6 flex justify-between items-center print:hidden">
         <div>
-          <h2 className="text-3xl font-bold tracking-tight text-[#141b2d]">{lang === 'en' ? 'Invoices & Receipts' : 'Qaansheegta & Rasiidhada'}</h2>
-          <p className="text-zinc-500 mt-1">{lang === 'en' ? 'Review past sales and generate PDFs.' : 'Dib u eeg iibki hore oo billal (PDF) soo saar.'}</p>
+          <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#141b2d]">{lang === 'en' ? 'Invoices & Receipts' : 'Qaansheegta & Rasiidhada'}</h2>
+          <p className="text-sm text-zinc-500 mt-1">{lang === 'en' ? 'Review past sales and generate PDFs.' : 'Dib u eeg iibki hore oo billal (PDF) soo saar.'}</p>
         </div>
       </div>
       
-      <div className="grid md:grid-cols-3 gap-8">
+      <div className="grid md:grid-cols-3 gap-6 md:gap-8">
         
         {/* Left List of Sales */}
-        <div className="md:col-span-1 space-y-4 max-h-[800px] overflow-y-auto pr-2 print:hidden">
+        <div className="md:col-span-1 space-y-3 max-h-[300px] md:max-h-[800px] overflow-y-auto pr-1 sm:pr-2 print:hidden">
            <div className="relative w-full">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
             <input 
@@ -269,7 +269,7 @@ export default function InvoicesPage() {
         </div>
 
         {/* Right Preview */}
-        <div className="md:col-span-2 space-y-6 pb-24 md:pb-6">
+        <div className="md:col-span-2 space-y-6 pb-6">
 
           {selectedSale ? (
             <>

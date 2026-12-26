@@ -1142,16 +1142,16 @@ export default function POSPage() {
 
       {/* 4. CHECKOUT MODAL (For Mobile Money & Cash) */}
       {isCheckoutModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0b132b]/80 backdrop-blur-md">
-          <div className="bg-white p-8 rounded-3xl w-full max-w-lg shadow-2xl flex flex-col relative animate-in fade-in zoom-in-95 duration-200">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0b132b]/80 backdrop-blur-md p-3 sm:p-4 pt-[calc(env(safe-area-inset-top)+0.75rem)] pb-[calc(env(safe-area-inset-bottom)+0.75rem)]">
+          <div className="bg-white p-5 sm:p-8 rounded-3xl w-full max-w-lg max-h-full overflow-y-auto shadow-2xl flex flex-col relative animate-in fade-in zoom-in-95 duration-200">
             <button 
               onClick={() => !isProcessing && setIsCheckoutModalOpen(false)}
-              className="absolute top-6 right-6 text-zinc-400 hover:text-zinc-800 transition-colors bg-zinc-100 p-2 rounded-full"
+              className="absolute top-4 right-4 sm:top-6 sm:right-6 text-zinc-400 hover:text-zinc-800 transition-colors bg-zinc-100 p-2 rounded-full"
             >
               <X className="h-5 w-5" />
             </button>
             
-            <h2 className="text-3xl font-extrabold text-[#141b2d] mb-1">{lang === 'en' ? 'Payment Method' : 'Habka Lacag-Bixinta'}</h2>
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-[#141b2d] mb-1 pr-10">{lang === 'en' ? 'Payment Method' : 'Habka Lacag-Bixinta'}</h2>
             <p className="text-zinc-500 mb-6 font-medium">{lang === 'en' ? 'Select how the customer is paying.' : 'Fadlan dooro nooca uu qofku wax ku bixinayo.'}</p>
             
             <div className="flex flex-col items-center justify-center bg-zinc-50 py-6 rounded-2xl border border-zinc-100 mb-6">
@@ -1200,11 +1200,11 @@ export default function POSPage() {
 
       {/* 5. CUSTOMER MODAL */}
       {isCustomerModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0b132b]/80 backdrop-blur-md">
-          <div className="bg-white p-8 rounded-3xl w-full max-w-md shadow-2xl flex flex-col relative animate-in fade-in zoom-in-95 duration-200">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0b132b]/80 backdrop-blur-md p-3 sm:p-4 pt-[calc(env(safe-area-inset-top)+0.75rem)] pb-[calc(env(safe-area-inset-bottom)+0.75rem)]">
+          <div className="bg-white p-5 sm:p-8 rounded-3xl w-full max-w-md max-h-full overflow-y-auto shadow-2xl flex flex-col relative animate-in fade-in zoom-in-95 duration-200">
             <button 
               onClick={() => setIsCustomerModalOpen(false)}
-              className="absolute top-6 right-6 text-zinc-400 hover:text-zinc-800 transition-colors bg-zinc-100 p-2 rounded-full"
+              className="absolute top-4 right-4 sm:top-6 sm:right-6 text-zinc-400 hover:text-zinc-800 transition-colors bg-zinc-100 p-2 rounded-full"
             >
               <X className="h-5 w-5" />
             </button>
@@ -1233,8 +1233,8 @@ export default function POSPage() {
 
        {/* 6. RECEIPT MODAL (Authentic POS Style with Store Logo) */}
        {showReceipt && lastSaleData && (
-         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 overflow-y-auto">
-            <div className="bg-white text-[#141b2d] w-full max-w-[360px] shadow-2xl relative overflow-hidden font-mono text-[12px] border border-zinc-200 m-auto mx-auto my-8 flex flex-col max-h-[92vh] rounded-2xl">
+         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/80 backdrop-blur-sm p-3 sm:p-4 pt-[calc(env(safe-area-inset-top)+0.75rem)] pb-[calc(env(safe-area-inset-bottom)+0.75rem)] overflow-y-auto">
+            <div className="bg-white text-[#141b2d] w-full max-w-[360px] shadow-2xl relative overflow-hidden font-mono text-[12px] border border-zinc-200 m-auto flex flex-col max-h-full rounded-2xl">
                 
                 {/* Circular Close Button (top-right like sample) */}
                 <button 

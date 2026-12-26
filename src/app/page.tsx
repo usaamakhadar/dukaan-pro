@@ -13,10 +13,10 @@ export default function Home() {
   };
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center p-24 bg-gradient-to-br from-zinc-950 to-zinc-900 overflow-hidden relative">
+    <main className="flex min-h-[100dvh] flex-col items-center justify-center px-6 py-20 pt-[calc(env(safe-area-inset-top)+4rem)] pb-[calc(env(safe-area-inset-bottom)+2rem)] sm:p-24 bg-gradient-to-br from-zinc-950 to-zinc-900 overflow-hidden relative">
       
       {/* LANGUAGE OVERLAY */}
-      <div className="absolute top-8 right-8 md:top-12 md:right-12 z-50">
+      <div className="absolute top-[calc(env(safe-area-inset-top)+1rem)] right-4 sm:top-8 sm:right-8 md:top-12 md:right-12 z-50">
          <button onClick={toggleLang} className="flex items-center text-sm font-bold text-zinc-300 hover:text-white transition-colors bg-white/10 px-4 py-2 rounded-full border border-white/10 backdrop-blur-md shadow-lg active:scale-95">
            <Globe className="h-4 w-4 mr-2" />
            {lang === 'en' ? 'English (EN)' : 'Soomaali (SO)'}

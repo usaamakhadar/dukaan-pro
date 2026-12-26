@@ -344,34 +344,35 @@ export default function InventoryPage() {
 
   return (
     <div className="space-y-6 max-w-6xl">
-      <div className="flex flex-col md:flex-row md:items-center justify-between mb-8 gap-4">
+      <div className="flex flex-col md:flex-row md:items-center justify-between mb-6 md:mb-8 gap-4">
         <div>
-          <h2 className="text-3xl md:text-4xl font-extrabold tracking-tight text-[#141b2d]">{t('inventory_title')}</h2>
-          <p className="text-zinc-500 font-medium mt-2">{t('inventory_desc')}</p>
+          <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold tracking-tight text-[#141b2d]">{t('inventory_title')}</h2>
+          <p className="text-sm text-zinc-500 font-medium mt-1 sm:mt-2">{t('inventory_desc')}</p>
           {debugError && (
              <p className="text-red-500 font-bold bg-red-50 p-3 mt-3 rounded-xl border border-red-100 text-sm">
                  ⚠️ Cillad: {debugError}
              </p>
           )}
         </div>
-        <div className="flex gap-3">
+        <div className="grid grid-cols-2 sm:flex gap-2.5 w-full md:w-auto shrink-0">
           <Button 
              onClick={() => setIsImportOpen(true)}
              disabled={isLoading || !tenantId}
              type="button"
              variant="outline"
-             className="border-zinc-200 text-[#141b2d] bg-white rounded-2xl shadow-sm hover:bg-zinc-50 h-14 px-6 text-base font-extrabold transition-all active:scale-[0.98] disabled:opacity-50"
+             className="w-full sm:w-auto border-zinc-200 text-[#141b2d] bg-white rounded-2xl shadow-sm hover:bg-zinc-50 h-12 sm:h-14 px-3 sm:px-6 text-xs sm:text-sm font-extrabold transition-all active:scale-[0.98] disabled:opacity-50"
           >
-            <FileSpreadsheet className="mr-2 h-5 w-5 text-emerald-600" />
-            {lang === 'en' ? 'Import QuickBooks' : 'Soo Geli QuickBooks'}
+            <FileSpreadsheet className="mr-1.5 sm:mr-2 h-4 w-4 sm:h-5 sm:w-5 text-emerald-600 shrink-0" />
+            <span className="truncate">{lang === 'en' ? 'Import CSV' : 'QuickBooks'}</span>
           </Button>
           <Button 
              onClick={handleOpenAdd}
              disabled={isLoading || !tenantId}
              type="button"
-             className="bg-[#141b2d] hover:bg-blue-600 text-white rounded-2xl shadow-xl shadow-[#141b2d]/10 h-14 px-8 text-base font-extrabold transition-all active:scale-[0.98] disabled:opacity-50"
+             className="w-full sm:w-auto bg-[#141b2d] hover:bg-blue-600 text-white rounded-2xl shadow-xl shadow-[#141b2d]/10 h-12 sm:h-14 px-3 sm:px-8 text-xs sm:text-sm font-extrabold transition-all active:scale-[0.98] disabled:opacity-50"
           >
-            <PlusCircle className="mr-2.5 h-6 w-6" /> {t('add_product')}
+            <PlusCircle className="mr-1.5 sm:mr-2.5 h-4 w-4 sm:h-5 sm:w-5 shrink-0" />
+            <span className="truncate">{t('add_product')}</span>
           </Button>
         </div>
       </div>

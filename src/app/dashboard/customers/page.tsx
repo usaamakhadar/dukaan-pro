@@ -4,7 +4,7 @@ import { useState, useEffect, useRef } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Users, Mail, Phone, MapPin, PlusCircle, Trash2, Search, Pencil, Wallet, History, Printer, CreditCard, CheckCircle2, FileSpreadsheet } from "lucide-react";
+import { Users, Mail, Phone, MapPin, PlusCircle, Trash2, Search, Pencil, Wallet, History, Printer, CreditCard, CheckCircle2, FileSpreadsheet, X } from "lucide-react";
 import { toast } from "sonner";
 import {
   Dialog,
@@ -399,27 +399,28 @@ export default function CustomersPage() {
 
       {/* --- ALL UI ELEMENTS (Hidden during print) --- */}
       <div className="print:hidden space-y-6">
-        <div className="flex items-center justify-between mb-6">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
           <div>
-             <h2 className="text-3xl font-bold tracking-tight text-[#141b2d]">{t('customers')}</h2>
-             <p className="text-zinc-500 mt-1">Manage your store's customer database.</p>
+             <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#141b2d]">{t('customers')}</h2>
+             <p className="text-sm text-zinc-500 mt-1">Manage your store's customer database.</p>
           </div>
-          <div className="flex gap-3">
+          <div className="grid grid-cols-2 sm:flex gap-2.5 w-full md:w-auto shrink-0">
             <Button 
                onClick={() => setIsImportOpen(true)}
                disabled={isLoading || !tenantId}
                variant="outline"
-               className="border-zinc-200 text-[#141b2d] bg-white rounded-xl shadow-sm hover:bg-zinc-50 h-12 px-4 font-bold transition-all active:scale-95 disabled:opacity-50"
+               className="w-full sm:w-auto border-zinc-200 text-[#141b2d] bg-white rounded-xl shadow-sm hover:bg-zinc-50 h-11 sm:h-12 px-3 sm:px-4 text-xs sm:text-sm font-bold transition-all active:scale-95 disabled:opacity-50"
             >
-              <FileSpreadsheet className="mr-2 h-5 w-5 text-emerald-600" />
-              {lang === 'en' ? 'Import QuickBooks' : 'Soo Geli QuickBooks'}
+              <FileSpreadsheet className="mr-1.5 sm:mr-2 h-4 w-4 sm:h-5 sm:w-5 text-emerald-600 shrink-0" />
+              <span className="truncate">{lang === 'en' ? 'Import CSV' : 'QuickBooks'}</span>
             </Button>
             <Button 
                onClick={handleOpenAdd}
                disabled={isLoading || !tenantId}
-               className="bg-[#141b2d] hover:bg-[#1f2945] text-white rounded-xl shadow-md h-12 px-6 transition-all active:scale-95 disabled:opacity-50"
+               className="w-full sm:w-auto bg-[#141b2d] hover:bg-[#1f2945] text-white rounded-xl shadow-md h-11 sm:h-12 px-3 sm:px-6 text-xs sm:text-sm font-bold transition-all active:scale-95 disabled:opacity-50"
             >
-               <PlusCircle className="mr-2 h-5 w-5" /> Add Customer
+               <PlusCircle className="mr-1.5 sm:mr-2 h-4 w-4 sm:h-5 sm:w-5 shrink-0" />
+               <span className="truncate">{lang === 'en' ? 'Add Customer' : 'Macmiil Cusub'}</span>
             </Button>
           </div>
         </div>
@@ -508,7 +509,7 @@ export default function CustomersPage() {
                         {c.spent}
                       </td>
                       <td className="px-6 py-5 text-right">
-                        <div className="flex items-center justify-end space-x-2 opacity-0 group-hover:opacity-100 transition-all">
+                        <div className="flex items-center justify-end space-x-2 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-all">
                           {c.phone && (
                             <Button 
                               variant="ghost" 
@@ -549,36 +550,41 @@ export default function CustomersPage() {
 
       {/* --- CUSTOMER PROFILE & PAYMENT DIALOG --- */}
       <Dialog open={isProfileOpen} onOpenChange={setIsProfileOpen}>
-         <DialogContent className="w-[95vw] sm:max-w-[550px] md:max-w-[600px] max-h-[90vh] overflow-y-auto rounded-3xl bg-white border-zinc-200 p-0 shadow-2xl custom-scrollbar">
+         <DialogContent showCloseButton={false} className="w-[calc(100%-1.5rem)] sm:max-w-[550px] md:max-w-[600px] rounded-3xl bg-white border-zinc-200 p-0 gap-0 shadow-2xl custom-scrollbar">
             {selectedCustomer && (
               <>
                 {/* Header Section */}
-                <div className="bg-[#141b2d] p-5 sm:p-8 text-white print:hidden">
-                   <div className="flex justify-between items-start mb-6">
-                      <div className="flex items-center space-x-4">
-                         <div className="h-20 w-20 bg-white/10 rounded-3xl flex items-center justify-center text-white backdrop-blur-sm border border-white/10">
-                            <Users className="h-10 w-10" />
+                <div className="bg-[#141b2d] p-4 sm:p-7 text-white print:hidden rounded-t-3xl">
+                   <div className="flex justify-between items-start gap-2 mb-4 sm:mb-6">
+                      <div className="flex items-center space-x-3 sm:space-x-4 min-w-0">
+                         <div className="h-12 w-12 sm:h-16 sm:w-16 bg-white/10 rounded-2xl sm:rounded-3xl flex items-center justify-center text-white backdrop-blur-sm border border-white/10 shrink-0">
+                            <Users className="h-6 w-6 sm:h-8 sm:w-8" />
                          </div>
-                         <div>
-                            <h2 className="text-3xl font-black">{selectedCustomer.name}</h2>
-                            <p className="text-zinc-400 font-bold uppercase text-[10px] tracking-widest mt-1">Customer Profile / Suraadda Macmiilka</p>
+                         <div className="min-w-0">
+                            <h2 className="text-xl sm:text-2xl font-black truncate">{selectedCustomer.name}</h2>
+                            <p className="text-zinc-400 font-bold uppercase text-[9px] sm:text-[10px] tracking-widest mt-0.5">Customer Profile / Suraadda Macmiilka</p>
                          </div>
                       </div>
-                      <Button variant="ghost" onClick={handlePrintStatement} className="text-white hover:bg-white/10 h-12 w-12 rounded-2xl print:hidden">
-                         <Printer className="h-5 w-5"/>
-                      </Button>
+                      <div className="flex items-center gap-1.5 shrink-0 print:hidden">
+                        <Button variant="ghost" size="icon" onClick={handlePrintStatement} className="text-white hover:bg-white/15 bg-white/10 h-10 w-10 rounded-xl">
+                           <Printer className="h-4 w-4 sm:h-5 sm:w-5"/>
+                        </Button>
+                        <Button variant="ghost" size="icon" onClick={() => setIsProfileOpen(false)} className="text-white hover:bg-white/15 bg-white/10 h-10 w-10 rounded-xl">
+                           <X className="h-4 w-4 sm:h-5 sm:w-5"/>
+                        </Button>
+                      </div>
                    </div>
  
-                   <div className="grid grid-cols-2 gap-4">
-                      <div className="bg-white/10 rounded-2xl p-4 backdrop-blur-sm pointer-events-none">
-                         <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest mb-1">Balance / Haraaga</p>
-                         <p className={`text-2xl font-black ${selectedCustomer.wallet_balance < 0 ? 'text-red-400' : 'text-green-400'}`}>
+                   <div className="grid grid-cols-2 gap-3 sm:gap-4">
+                      <div className="bg-white/10 rounded-2xl p-3 sm:p-4 backdrop-blur-sm pointer-events-none">
+                         <p className="text-[9px] sm:text-[10px] font-bold text-zinc-400 uppercase tracking-widest mb-1">Balance / Haraaga</p>
+                         <p className={`text-xl sm:text-2xl font-black ${selectedCustomer.wallet_balance < 0 ? 'text-red-400' : 'text-green-400'}`}>
                             ${selectedCustomer.wallet_balance.toFixed(2)}
                          </p>
                       </div>
-                      <div className="bg-white/10 rounded-2xl p-4 backdrop-blur-sm">
-                         <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest mb-1">Total Spent / Iibka</p>
-                         <p className="text-2xl font-black">{selectedCustomer.spent}</p>
+                      <div className="bg-white/10 rounded-2xl p-3 sm:p-4 backdrop-blur-sm">
+                         <p className="text-[9px] sm:text-[10px] font-bold text-zinc-400 uppercase tracking-widest mb-1">Total Spent / Iibka</p>
+                         <p className="text-xl sm:text-2xl font-black">{selectedCustomer.spent}</p>
                       </div>
                    </div>
                 </div>
@@ -645,18 +651,18 @@ export default function CustomersPage() {
                               </div>
                            </div>
                            
-                           <div className="flex gap-3">
+                           <div className="flex gap-2 sm:gap-3">
                               <select 
                                  value={paymentMethod}
                                  onChange={(e) => setPaymentMethod(e.target.value)}
-                                 className="flex-1 bg-white border border-red-200 h-12 rounded-xl text-[#141b2d] font-bold px-3 text-sm"
+                                 className="flex-1 min-w-0 bg-white border border-red-200 h-12 rounded-xl text-[#141b2d] font-bold px-3 text-sm"
                               >
                                  <option value="cash_usd">Cash (USD)</option>
                                  <option value="cash_slsh">Cash (SLSH)</option>
                                  <option value="zaad">ZAAD</option>
                                  <option value="edahab">eDahab</option>
                               </select>
-                              <Button onClick={handlePayDebt} className="bg-red-600 hover:bg-red-700 text-white font-bold h-12 px-8 rounded-xl shadow-lg shadow-red-200 active:scale-95 transition-all">
+                              <Button onClick={handlePayDebt} className="bg-red-600 hover:bg-red-700 text-white font-bold h-12 px-5 sm:px-8 rounded-xl shadow-lg shadow-red-200 active:scale-95 transition-all shrink-0">
                                  Pay / Bixi
                               </Button>
                            </div>

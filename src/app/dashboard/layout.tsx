@@ -428,7 +428,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           <div className="grid grid-cols-5 h-16 items-center px-1">
             {[
               { label: t('dashboard'), href: "/dashboard", icon: LayoutDashboard },
-              { label: t('pos'), href: "/pos", icon: ShoppingBag },
+              { label: lang === 'en' ? 'POS' : 'Khasnad', href: "/pos", icon: ShoppingBag },
               { label: t('inventory'), href: "/dashboard/inventory", icon: PackageOpen },
               { label: t('invoices'), href: "/dashboard/invoices", icon: Receipt },
             ].map((item) => {

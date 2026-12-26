@@ -126,9 +126,9 @@ export default function LoginPage() {
       </div>
 
       {/* RIGHT SIDE - LOGIN FORM */}
-      <div className="w-full lg:w-1/2 flex items-center justify-center p-6 sm:p-12 lg:p-24 overflow-y-auto bg-[#f9f9fb] lg:bg-white relative">
+      <div className="w-full lg:w-1/2 flex items-center justify-center p-6 pt-[calc(env(safe-area-inset-top)+4rem)] pb-[calc(env(safe-area-inset-bottom)+1.5rem)] sm:p-12 lg:p-24 overflow-y-auto bg-[#f9f9fb] lg:bg-white relative">
         {/* LANGUAGE OVERLAY */}
-        <div className="absolute top-4 right-4 sm:top-8 sm:right-8 z-50">
+        <div className="absolute top-[calc(env(safe-area-inset-top)+0.75rem)] right-4 sm:top-8 sm:right-8 z-50">
            <button onClick={toggleLang} type="button" className="flex items-center text-sm font-bold text-[#141b2d] hover:text-blue-600 transition-colors bg-white px-4 py-2 rounded-full border border-gray-200 shadow-sm active:scale-95">
              <Globe className="h-4 w-4 mr-2 text-blue-500" />
              {lang === 'en' ? 'English (EN)' : 'Soomaali (SO)'}

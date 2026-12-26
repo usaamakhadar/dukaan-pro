@@ -182,58 +182,58 @@ export default function ExpensesPage() {
   };
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto">
-      <div className="flex items-center justify-between mb-8">
-        <div>
-           <h2 className="text-3xl font-black tracking-tight text-[#141b2d] uppercase">{lang === 'en' ? 'Expenses Manager' : 'Maamulka Kharashka'}</h2>
-           <p className="text-zinc-500 font-medium mt-1">{lang === 'en' ? "Track and optimize your business operation costs." : "Raac oo xisaabi dhammaan kharashaadka dukaanka (Gool-ka)."}</p>
+    <div className="space-y-6 max-w-7xl mx-auto w-full min-w-0">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+        <div className="min-w-0">
+           <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-[#141b2d] uppercase">{lang === 'en' ? 'Expenses Manager' : 'Maamulka Kharashka'}</h2>
+           <p className="text-sm text-zinc-500 font-medium mt-1">{lang === 'en' ? "Track and optimize your business operation costs." : "Raac oo xisaabi dhammaan kharashaadka dukaanka (Gool-ka)."}</p>
         </div>
         <Button 
            onClick={handleOpenAdd}
            disabled={isLoading || !tenantId}
-           className="bg-red-600 hover:bg-red-700 text-white rounded-2xl shadow-xl shadow-red-100 h-14 px-8 font-black uppercase text-xs tracking-widest transition-all active:scale-95 disabled:opacity-50"
+           className="w-full sm:w-auto bg-red-600 hover:bg-red-700 text-white rounded-2xl shadow-xl shadow-red-100 h-12 sm:h-14 px-6 sm:px-8 font-black uppercase text-xs tracking-widest transition-all active:scale-95 disabled:opacity-50 shrink-0"
         >
-           <PlusCircle className="mr-2 h-5 w-5" /> {lang === 'en' ? 'Record Expense' : 'Diiwaangali Kharash'}
+           <PlusCircle className="mr-2 h-5 w-5 shrink-0" /> {lang === 'en' ? 'Record Expense' : 'Diiwaangali Kharash'}
         </Button>
       </div>
 
       {/* Stats Section */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6 mb-6 sm:mb-10">
          <Card className="bg-white border-zinc-100 shadow-xl shadow-zinc-100/50 rounded-3xl overflow-hidden border-b-4 border-b-red-500">
-            <CardContent className="p-8">
+            <CardContent className="p-5 sm:p-8">
                <div className="flex items-center justify-between">
                   <div>
                     <p className="text-[10px] font-black text-zinc-400 uppercase tracking-widest mb-1">{lang === 'en' ? 'Total Expenses' : 'Kharashka Guud'}</p>
-                    <h3 className="text-3xl font-black text-[#141b2d]">${totalExpenses.toFixed(2)}</h3>
+                    <h3 className="text-2xl sm:text-3xl font-black text-[#141b2d]">${totalExpenses.toFixed(2)}</h3>
                   </div>
-                  <div className="h-14 w-14 bg-red-50 rounded-2xl flex items-center justify-center text-red-500">
-                     <ArrowDownCircle className="h-8 w-8" />
+                  <div className="h-12 w-12 sm:h-14 sm:w-14 bg-red-50 rounded-2xl flex items-center justify-center text-red-500 shrink-0">
+                     <ArrowDownCircle className="h-7 w-7 sm:h-8 sm:w-8" />
                   </div>
                </div>
             </CardContent>
          </Card>
          <Card className="bg-white border-zinc-100 shadow-xl shadow-zinc-100/50 rounded-3xl overflow-hidden border-b-4 border-b-orange-500">
-            <CardContent className="p-8">
+            <CardContent className="p-5 sm:p-8">
                <div className="flex items-center justify-between">
                   <div>
                     <p className="text-[10px] font-black text-zinc-400 uppercase tracking-widest mb-1">{lang === 'en' ? 'This Month' : 'Bishan'}</p>
-                    <h3 className="text-3xl font-black text-[#141b2d]">${thisMonthExpenses.toFixed(2)}</h3>
+                    <h3 className="text-2xl sm:text-3xl font-black text-[#141b2d]">${thisMonthExpenses.toFixed(2)}</h3>
                   </div>
-                  <div className="h-14 w-14 bg-orange-50 rounded-2xl flex items-center justify-center text-orange-500">
-                     <TrendingDown className="h-8 w-8" />
+                  <div className="h-12 w-12 sm:h-14 sm:w-14 bg-orange-50 rounded-2xl flex items-center justify-center text-orange-500 shrink-0">
+                     <TrendingDown className="h-7 w-7 sm:h-8 sm:w-8" />
                   </div>
                </div>
             </CardContent>
          </Card>
          <Card className="bg-white border-zinc-100 shadow-xl shadow-zinc-100/50 rounded-3xl overflow-hidden border-b-4 border-b-[#141b2d]">
-            <CardContent className="p-8">
+            <CardContent className="p-5 sm:p-8">
                <div className="flex items-center justify-between">
                   <div>
                     <p className="text-[10px] font-black text-zinc-400 uppercase tracking-widest mb-1">{lang === 'en' ? 'Today' : 'Maanta'}</p>
-                    <h3 className="text-3xl font-black text-[#141b2d]">${todayExpenses.toFixed(2)}</h3>
+                    <h3 className="text-2xl sm:text-3xl font-black text-[#141b2d]">${todayExpenses.toFixed(2)}</h3>
                   </div>
-                  <div className="h-14 w-14 bg-zinc-50 rounded-2xl flex items-center justify-center text-[#141b2d]">
-                     <Clock className="h-8 w-8" />
+                  <div className="h-12 w-12 sm:h-14 sm:w-14 bg-zinc-50 rounded-2xl flex items-center justify-center text-[#141b2d] shrink-0">
+                     <Clock className="h-7 w-7 sm:h-8 sm:w-8" />
                   </div>
                </div>
             </CardContent>
@@ -304,13 +304,13 @@ export default function ExpensesPage() {
                       <td className="px-8 py-6 text-right">
                         <div className="flex items-center justify-end space-x-2">
                             <button 
-                                className="p-2.5 bg-zinc-50 text-zinc-400 rounded-2xl opacity-0 group-hover:opacity-100 hover:bg-blue-600 hover:text-white transition-all shadow-sm"
+                                className="p-2.5 bg-zinc-50 text-zinc-400 rounded-2xl opacity-100 sm:opacity-0 sm:group-hover:opacity-100 hover:bg-blue-600 hover:text-white transition-all shadow-sm"
                             >
                                 <Pencil className="h-4 w-4" />
                             </button>
                             <button 
                                 onClick={(e) => handleDelete(exp.id, e)}
-                                className="p-2.5 bg-red-50 text-red-500 rounded-2xl opacity-0 group-hover:opacity-100 hover:bg-red-600 hover:text-white transition-all shadow-sm"
+                                className="p-2.5 bg-red-50 text-red-500 rounded-2xl opacity-100 sm:opacity-0 sm:group-hover:opacity-100 hover:bg-red-600 hover:text-white transition-all shadow-sm"
                             >
                                 <Trash2 className="h-4 w-4" />
                             </button>
@@ -327,15 +327,15 @@ export default function ExpensesPage() {
 
       {/* --- ADD EXPENSE DIALOG --- */}
       <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
-        <DialogContent className="sm:max-w-[450px] rounded-[2.5rem] bg-white border-zinc-200 p-8 shadow-2xl">
-          <DialogHeader className="mb-6">
-            <DialogTitle className="text-2xl font-black text-[#141b2d] uppercase tracking-tight">{lang === 'en' ? 'New Expense Record' : 'Kharash Cusub'}</DialogTitle>
+        <DialogContent className="sm:max-w-[450px] rounded-3xl sm:rounded-[2.5rem] bg-white border-zinc-200 p-5 sm:p-8 shadow-2xl">
+          <DialogHeader className="mb-4 sm:mb-6">
+            <DialogTitle className="text-xl sm:text-2xl font-black text-[#141b2d] uppercase tracking-tight">{lang === 'en' ? 'New Expense Record' : 'Kharash Cusub'}</DialogTitle>
           </DialogHeader>
-          <div className="grid gap-6">
+          <div className="grid gap-4 sm:gap-6">
             <div className="grid gap-2">
               <label className="text-[10px] font-black text-zinc-400 uppercase tracking-widest px-2">Category / Nooca *</label>
               <Select value={formData.category} onValueChange={(val) => setFormData({...formData, category: val || ''})}>
-                <SelectTrigger className="bg-[#f9f9fb] h-14 border-none rounded-2xl px-5 text-sm font-bold">
+                <SelectTrigger className="bg-[#f9f9fb] h-12 sm:h-14 border-none rounded-2xl px-4 sm:px-5 text-sm font-bold">
                   <SelectValue placeholder="Select type..." />
                 </SelectTrigger>
                 <SelectContent className="rounded-2xl border-zinc-100">
@@ -351,22 +351,22 @@ export default function ExpensesPage() {
               </Select>
             </div>
             
-            <div className="grid grid-cols-2 gap-4">
-              <div className="grid gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="grid gap-2 min-w-0">
                 <label className="text-[10px] font-black text-zinc-400 uppercase tracking-widest px-2">Amount ($) *</label>
                 <Input 
                    type="number"
                    placeholder="0.00"
-                   className="bg-[#f9f9fb] h-14 border-none rounded-2xl px-5 text-lg font-black text-red-600"
+                   className="bg-[#f9f9fb] h-12 sm:h-14 border-none rounded-2xl px-4 sm:px-5 text-lg font-black text-red-600"
                    value={formData.amount}
                    onChange={(e) => setFormData({...formData, amount: e.target.value})}
                 />
               </div>
-              <div className="grid gap-2">
+              <div className="grid gap-2 min-w-0">
                 <label className="text-[10px] font-black text-zinc-400 uppercase tracking-widest px-2">Date *</label>
                 <Input 
                    type="date"
-                   className="bg-[#f9f9fb] h-14 border-none rounded-2xl px-5 text-sm font-bold"
+                   className="bg-[#f9f9fb] h-12 sm:h-14 border-none rounded-2xl px-4 sm:px-5 text-sm font-bold w-full"
                    value={formData.expense_date}
                    onChange={(e) => setFormData({...formData, expense_date: e.target.value})}
                 />
@@ -377,32 +377,32 @@ export default function ExpensesPage() {
               <label className="text-[10px] font-black text-zinc-400 uppercase tracking-widest px-2">Description / Note</label>
               <Input 
                  placeholder={lang === 'en' ? "Short description..." : "Faahfaahin kooban..."}
-                 className="bg-[#f9f9fb] h-14 border-none rounded-2xl px-5 text-sm font-bold"
+                 className="bg-[#f9f9fb] h-12 sm:h-14 border-none rounded-2xl px-4 sm:px-5 text-sm font-bold"
                  value={formData.description}
                  onChange={(e) => setFormData({...formData, description: e.target.value})}
               />
             </div>
           </div>
-          <DialogFooter className="mt-10 sm:justify-start gap-3">
-            <Button type="button" onClick={handleAddSubmit} className="flex-1 bg-red-600 hover:bg-red-700 text-white rounded-2xl h-14 font-black uppercase text-xs tracking-widest active:scale-95 transition-all shadow-xl shadow-red-100">
+          <DialogFooter className="mt-6 sm:mt-8 sm:justify-start gap-3">
+            <Button type="button" onClick={handleAddSubmit} className="flex-1 bg-red-600 hover:bg-red-700 text-white rounded-2xl h-12 sm:h-14 font-black uppercase text-xs tracking-widest active:scale-95 transition-all shadow-xl shadow-red-100">
                {lang === 'en' ? 'Save Record' : 'Kaydi Kharashka'}
             </Button>
-            <Button variant="outline" type="button" onClick={() => setIsAddOpen(false)} className="rounded-2xl h-14 border-zinc-100 px-6 font-bold text-zinc-400">Xir</Button>
+            <Button variant="outline" type="button" onClick={() => setIsAddOpen(false)} className="rounded-2xl h-12 sm:h-14 border-zinc-100 px-6 font-bold text-zinc-400">Xir</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
       {/* --- EDIT EXPENSE DIALOG --- */}
       <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
-        <DialogContent className="sm:max-w-[450px] rounded-[2.5rem] bg-white border-zinc-200 p-8 shadow-2xl">
-          <DialogHeader className="mb-6">
-            <DialogTitle className="text-2xl font-black text-[#141b2d] uppercase tracking-tight">{lang === 'en' ? 'Edit Expense' : 'Wax ka badal Kharash'}</DialogTitle>
+        <DialogContent className="sm:max-w-[450px] rounded-3xl sm:rounded-[2.5rem] bg-white border-zinc-200 p-5 sm:p-8 shadow-2xl">
+          <DialogHeader className="mb-4 sm:mb-6">
+            <DialogTitle className="text-xl sm:text-2xl font-black text-[#141b2d] uppercase tracking-tight">{lang === 'en' ? 'Edit Expense' : 'Wax ka badal Kharash'}</DialogTitle>
           </DialogHeader>
-          <div className="grid gap-6">
+          <div className="grid gap-4 sm:gap-6">
             <div className="grid gap-2">
               <label className="text-[10px] font-black text-zinc-400 uppercase tracking-widest px-2">Category / Nooca *</label>
               <Select value={formData.category} onValueChange={(val) => setFormData({...formData, category: val || ''})}>
-                <SelectTrigger className="bg-[#f9f9fb] h-14 border-none rounded-2xl px-5 text-sm font-bold">
+                <SelectTrigger className="bg-[#f9f9fb] h-12 sm:h-14 border-none rounded-2xl px-4 sm:px-5 text-sm font-bold">
                   <SelectValue placeholder="Select type..." />
                 </SelectTrigger>
                 <SelectContent className="rounded-2xl border-zinc-100">
@@ -418,22 +418,22 @@ export default function ExpensesPage() {
               </Select>
             </div>
             
-            <div className="grid grid-cols-2 gap-4">
-              <div className="grid gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="grid gap-2 min-w-0">
                 <label className="text-[10px] font-black text-zinc-400 uppercase tracking-widest px-2">Amount ($) *</label>
                 <Input 
                    type="number"
                    placeholder="0.00"
-                   className="bg-[#f9f9fb] h-14 border-none rounded-2xl px-5 text-lg font-black text-red-600"
+                   className="bg-[#f9f9fb] h-12 sm:h-14 border-none rounded-2xl px-4 sm:px-5 text-lg font-black text-red-600"
                    value={formData.amount}
                    onChange={(e) => setFormData({...formData, amount: e.target.value})}
                 />
               </div>
-              <div className="grid gap-2">
+              <div className="grid gap-2 min-w-0">
                 <label className="text-[10px] font-black text-zinc-400 uppercase tracking-widest px-2">Date *</label>
                 <Input 
                    type="date"
-                   className="bg-[#f9f9fb] h-14 border-none rounded-2xl px-5 text-sm font-bold"
+                   className="bg-[#f9f9fb] h-12 sm:h-14 border-none rounded-2xl px-4 sm:px-5 text-sm font-bold w-full"
                    value={formData.expense_date}
                    onChange={(e) => setFormData({...formData, expense_date: e.target.value})}
                 />
@@ -444,17 +444,17 @@ export default function ExpensesPage() {
               <label className="text-[10px] font-black text-zinc-400 uppercase tracking-widest px-2">Description / Note</label>
               <Input 
                  placeholder={lang === 'en' ? "Short description..." : "Faahfaahin kooban..."}
-                 className="bg-[#f9f9fb] h-14 border-none rounded-2xl px-5 text-sm font-bold"
+                 className="bg-[#f9f9fb] h-12 sm:h-14 border-none rounded-2xl px-4 sm:px-5 text-sm font-bold"
                  value={formData.description}
                  onChange={(e) => setFormData({...formData, description: e.target.value})}
               />
             </div>
           </div>
-          <DialogFooter className="mt-10 sm:justify-start gap-3">
-            <Button type="button" onClick={handleEditSubmit} className="flex-1 bg-red-600 hover:bg-red-700 text-white rounded-2xl h-14 font-black uppercase text-xs tracking-widest active:scale-95 transition-all shadow-xl shadow-red-100">
+          <DialogFooter className="mt-6 sm:mt-8 sm:justify-start gap-3">
+            <Button type="button" onClick={handleEditSubmit} className="flex-1 bg-red-600 hover:bg-red-700 text-white rounded-2xl h-12 sm:h-14 font-black uppercase text-xs tracking-widest active:scale-95 transition-all shadow-xl shadow-red-100">
                {lang === 'en' ? 'Update Record' : 'Bedel xogta'}
             </Button>
-            <Button variant="outline" type="button" onClick={() => setIsEditOpen(false)} className="rounded-2xl h-14 border-zinc-100 px-6 font-bold text-zinc-400">Xir</Button>
+            <Button variant="outline" type="button" onClick={() => setIsEditOpen(false)} className="rounded-2xl h-12 sm:h-14 border-zinc-100 px-6 font-bold text-zinc-400">Xir</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
