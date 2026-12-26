@@ -65,6 +65,7 @@ export default function InventoryPage() {
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [isCameraOpen, setIsCameraOpen] = useState(false);
   const [isImportOpen, setIsImportOpen] = useState(false);
+  const [deleteProductTarget, setDeleteProductTarget] = useState<{ id: string; name: string } | null>(null);
   
   // Control Forms
   const [formData, setFormData] = useState({ id: '', sku: '', name: '', price: '', stock: '', image_url: '', barcode: '', parent_product_id: '', breakdown_ratio: '' });
@@ -329,16 +330,20 @@ export default function InventoryPage() {
     toast.success(lang === 'en' ? "Product updated successfully! ✅" : "Macluumaadka badeecada waa la cusboonaysiiyay! ✅");
   };
 
-  const handleDelete = async (id: string) => {
-    if (confirm(lang === 'en' ? "Are you sure you want to delete this product?" : "Ma hubtaa inaad badeecadan tirtirto?")) {
-      const { error } = await supabase.from('products').delete().eq('id', id);
-      if (!error) {
-        setInventory(prev => prev.filter(p => p.id !== id));
-        try { localStorage.removeItem("pos_products_cache"); } catch (e) {}
-        toast.success(lang === 'en' ? "Product deleted" : "Waa la tirtiray!");
-      } else {
-         toast.error(error.message);
-      }
+  const handleDelete = (id: string, name?: string) => {
+    setDeleteProductTarget({ id, name: name || '' });
+  };
+
+  const confirmDeleteProduct = async () => {
+    if (!deleteProductTarget) return;
+    const { error } = await supabase.from('products').delete().eq('id', deleteProductTarget.id);
+    if (!error) {
+      setInventory(prev => prev.filter(p => p.id !== deleteProductTarget.id));
+      try { localStorage.removeItem("pos_products_cache"); } catch (e) {}
+      toast.success(lang === 'en' ? "Product deleted" : "Badeecada waa la tirtiray!");
+      setDeleteProductTarget(null);
+    } else {
+      toast.error(error.message);
     }
   };
 
@@ -469,7 +474,7 @@ export default function InventoryPage() {
                     </Button>
                     <Button 
                       type="button"
-                      onClick={() => handleDelete(item.id)} 
+                      onClick={() => handleDelete(item.id, item.name)} 
                       variant="outline" 
                       size="icon" 
                       className="border-zinc-200 text-zinc-500 rounded-xl hover:bg-red-50 hover:text-red-600 hover:border-red-200 hover:shadow-sm"
@@ -866,6 +871,30 @@ export default function InventoryPage() {
          onComplete={fetchInventory}
          lang={lang}
       />
+
+      {/* --- DELETE PRODUCT CONFIRMATION DIALOG (iOS PWA Safe) --- */}
+      <Dialog open={!!deleteProductTarget} onOpenChange={(open) => !open && setDeleteProductTarget(null)}>
+        <DialogContent className="w-[calc(100%-2rem)] sm:max-w-[380px] rounded-3xl bg-white border-zinc-200 p-6 shadow-2xl">
+          <DialogHeader>
+            <DialogTitle className="text-xl font-black text-red-600">
+              {lang === 'en' ? 'Delete Product?' : 'Ma tirtiraysaa Badeecadan?'}
+            </DialogTitle>
+          </DialogHeader>
+          <p className="text-sm text-zinc-600 font-medium">
+            {lang === 'en'
+              ? `Are you sure you want to delete "${deleteProductTarget?.name}"?`
+              : `Ma hubtaa inaad kaydka ka tirtirto "${deleteProductTarget?.name}"?`}
+          </p>
+          <div className="grid grid-cols-2 gap-3 mt-2">
+            <Button type="button" variant="outline" onClick={() => setDeleteProductTarget(null)} className="rounded-xl h-11 font-bold">
+              {lang === 'en' ? 'Cancel' : 'Maya'}
+            </Button>
+            <Button type="button" onClick={confirmDeleteProduct} className="bg-red-600 hover:bg-red-700 text-white rounded-xl h-11 font-bold">
+              {lang === 'en' ? 'Delete' : 'Haa, Tirtir'}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

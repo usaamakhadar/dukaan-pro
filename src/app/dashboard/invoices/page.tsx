@@ -7,10 +7,10 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { createClient } from "@/lib/supabase/client";
 import { useLanguage } from "@/lib/i18n";
 import { toPng } from 'html-to-image';
-import download from 'downloadjs';
 import { jsPDF } from 'jspdf';
 import { toast } from "sonner";
 import { mapSalesWithOrderIds } from "@/lib/order-utils";
+import { dataUrlToBlob, shareOrDownloadBlob } from "@/lib/mobile-export";
 
 export default function InvoicesPage() {
   const { t, lang } = useLanguage();
@@ -124,9 +124,8 @@ export default function InvoicesPage() {
 
   const handlePrintReceipt = async () => {
     if (!receiptRef.current || !selectedSale) return;
-    toast.loading(lang === 'en' ? "Preparing Receipt..." : "Waa la diyaarinayaa (Thermal)...");
+    const loadingToast = toast.loading(lang === 'en' ? "Preparing Receipt..." : "Waa la diyaarinayaa (Thermal)...");
     
-    // Temporarily ensure it is fully visible before capture
     const el = receiptRef.current;
     
     try {
@@ -142,12 +141,16 @@ export default function InvoicesPage() {
             position: 'relative'
          }
       });
-      download(imgData, `receipt-${selectedSale.formatted_order_id || selectedSale.id.slice(0,8)}.png`, 'image/png');
+      const fileName = `receipt-${selectedSale.formatted_order_id || selectedSale.id.slice(0,8)}.png`;
+      const blob = await dataUrlToBlob(imgData);
+      const result = await shareOrDownloadBlob(blob, fileName, 'image/png', `Receipt ${selectedSale.formatted_order_id || selectedSale.id.slice(0,8)}`);
       
-      toast.dismiss();
-      toast.success(lang === 'en' ? 'Downloaded!' : 'Waa la soo dejiyay!');
+      toast.dismiss(loadingToast);
+      if (result !== 'cancelled') {
+        toast.success(lang === 'en' ? 'Receipt ready! ✅' : 'Rasiidhka waa la diyaariyay! ✅');
+      }
     } catch(err) {
-      toast.dismiss();
+      toast.dismiss(loadingToast);
       console.error(err);
       toast.error('Galdaloolo ayaa dhacday (' + (err as Error)?.message + ')');
     }
@@ -155,7 +158,7 @@ export default function InvoicesPage() {
 
   const handlePrintInvoice = async () => {
     if (!invoiceRef.current || !selectedSale) return;
-    toast.loading(lang === 'en' ? "Preparing A4 PDF..." : "Qaansheegta (A4 PDF) waa la diyaarinayaa...");
+    const loadingToast = toast.loading(lang === 'en' ? "Preparing A4 PDF..." : "Qaansheegta (A4 PDF) waa la diyaarinayaa...");
     
     const el = invoiceRef.current;
     const oldLeft = el.style.left;
@@ -182,7 +185,10 @@ export default function InvoicesPage() {
       
       const tempImg = new window.Image();
       tempImg.src = imgData;
-      await new Promise(resolve => tempImg.onload = resolve);
+      await new Promise((resolve, reject) => {
+        tempImg.onload = resolve;
+        tempImg.onerror = reject;
+      });
 
       const pdf = new jsPDF({
          orientation: 'portrait',
@@ -194,13 +200,17 @@ export default function InvoicesPage() {
       const pdfHeight = (tempImg.height * pdfWidth) / tempImg.width;
 
       pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
-      pdf.save(`invoice-${selectedSale.id.slice(0,8)}.pdf`);
+      const pdfBlob = pdf.output('blob');
+      const fileName = `invoice-${selectedSale.formatted_order_id || selectedSale.id.slice(0,8)}.pdf`;
+      const result = await shareOrDownloadBlob(pdfBlob, fileName, 'application/pdf', `Invoice ${selectedSale.formatted_order_id || selectedSale.id.slice(0,8)}`);
       
-      toast.dismiss();
-      toast.success(lang === 'en' ? 'PDF Downloaded!' : 'PDF waa la kaydiyay!');
+      toast.dismiss(loadingToast);
+      if (result !== 'cancelled') {
+        toast.success(lang === 'en' ? 'PDF ready! ✅' : 'PDF waa la diyaariyay! ✅');
+      }
     } catch(err) {
       console.error(err);
-      toast.dismiss();
+      toast.dismiss(loadingToast);
       toast.error('Galdaloolo ayaa dhacday (' + (err as Error)?.message + ')');
     } finally {
       // Restore

@@ -4,7 +4,10 @@ import { useState, useEffect, useRef } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Users, Mail, Phone, MapPin, PlusCircle, Trash2, Search, Pencil, Wallet, History, Printer, CreditCard, CheckCircle2, FileSpreadsheet, X } from "lucide-react";
+import { Users, Mail, Phone, MapPin, PlusCircle, Trash2, Search, Pencil, Wallet, History, Printer, CreditCard, CheckCircle2, FileSpreadsheet, X, Share2, Download } from "lucide-react";
+import { toPng } from 'html-to-image';
+import { jsPDF } from 'jspdf';
+import { dataUrlToBlob, isIOSOrStandalone, shareOrDownloadBlob } from '@/lib/mobile-export';
 import { toast } from "sonner";
 import {
   Dialog,
@@ -95,6 +98,10 @@ export default function CustomersPage() {
   // Customer Profile State
   const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const [isStatementOpen, setIsStatementOpen] = useState(false);
+  const [isExportingStatement, setIsExportingStatement] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);
+  const statementCardRef = useRef<HTMLDivElement>(null);
   const [isPaying, setIsPaying] = useState(false);
   const [paymentAmount, setPaymentAmount] = useState("");
   const [paymentAmountSLSH, setPaymentAmountSLSH] = useState("");
@@ -211,15 +218,20 @@ export default function CustomersPage() {
     toast.success(lang === 'en' ? "Customer added successfully! 👤" : "Macaamiil cusub waa lagu daray! 👤");
   };
 
-  const handleDelete = async (id: string, name: string) => {
-    if (confirm(lang === 'en' ? `Delete customer ${name}?` : `Ma hubtaa inaad tirtirto macmiilka ${name}?`)) {
-      const { error } = await supabase.from('customers').delete().eq('id', id);
-      if (!error) {
-        setCustomers(prev => prev.filter(c => c.id !== id));
-        toast.success(lang === 'en' ? "Customer deleted!" : "Wa la tirtiray!");
-      } else {
-         toast.error(error.message);
-      }
+  const handleDelete = (id: string, name: string) => {
+    setDeleteTarget({ id, name });
+  };
+
+  const confirmDeleteCustomer = async () => {
+    if (!deleteTarget) return;
+    const { error } = await supabase.from('customers').delete().eq('id', deleteTarget.id);
+    if (!error) {
+      setCustomers(prev => prev.filter(c => c.id !== deleteTarget.id));
+      toast.success(lang === 'en' ? "Customer deleted!" : "Macmiilka waa la tirtiray!");
+      setIsProfileOpen(false);
+      setDeleteTarget(null);
+    } else {
+      toast.error(error.message);
     }
   };
 
@@ -241,9 +253,12 @@ export default function CustomersPage() {
   };
 
   const handlePayDebt = async () => {
-    if (!selectedCustomer || !paymentAmount) return;
+    if (!selectedCustomer) return;
     const amountUSD = parseFloat(paymentAmount);
-    if (isNaN(amountUSD) || amountUSD <= 0) return;
+    if (!paymentAmount || isNaN(amountUSD) || amountUSD <= 0) {
+      toast.error(lang === 'en' ? "Please enter a valid payment amount." : "Fadlan gali lacagta la bixinayo marka hore.");
+      return;
+    }
 
     // 1. Update Balance
     const newBal = selectedCustomer.wallet_balance + amountUSD;
@@ -273,7 +288,90 @@ export default function CustomersPage() {
   };
 
   const handlePrintStatement = () => {
-    window.print();
+    setIsStatementOpen(true);
+  };
+
+  const handleExportStatement = async (format: 'image' | 'pdf' | 'print') => {
+    if (!selectedCustomer) return;
+
+    if (format === 'print' && !isIOSOrStandalone()) {
+      window.print();
+      return;
+    }
+
+    const el = statementCardRef.current;
+    if (!el) return;
+
+    setIsExportingStatement(true);
+    const loadingToast = toast.loading(
+      lang === 'en' ? "Preparing statement..." : "Warqadda deynta waa la diyaarinayaa..."
+    );
+
+    try {
+      const imgData = await toPng(el, {
+        quality: 1,
+        pixelRatio: 3,
+        backgroundColor: '#ffffff',
+        style: {
+          width: '360px',
+          height: 'auto',
+          transform: 'none',
+          margin: '0',
+          position: 'relative',
+        },
+      });
+
+      const safeName = selectedCustomer.name.replace(/[^a-zA-Z0-9-_]/g, '_');
+
+      if (format === 'image') {
+        const blob = await dataUrlToBlob(imgData);
+        const result = await shareOrDownloadBlob(
+          blob,
+          `statement-${safeName}.png`,
+          'image/png',
+          `Balance Statement - ${selectedCustomer.name}`
+        );
+        toast.dismiss(loadingToast);
+        if (result !== 'cancelled') {
+          toast.success(lang === 'en' ? "Statement ready! ✅" : "Warqadda waa la diyaariyay! ✅");
+        }
+      } else {
+        const tempImg = new window.Image();
+        tempImg.src = imgData;
+        await new Promise((resolve, reject) => {
+          tempImg.onload = resolve;
+          tempImg.onerror = reject;
+        });
+        const pdfHeight = (tempImg.height * 80) / tempImg.width;
+        const pdf = new jsPDF({
+          orientation: 'portrait',
+          unit: 'mm',
+          format: [80, pdfHeight],
+        });
+        pdf.addImage(imgData, 'PNG', 0, 0, 80, pdfHeight);
+        const pdfBlob = pdf.output('blob');
+        const result = await shareOrDownloadBlob(
+          pdfBlob,
+          `statement-${safeName}.pdf`,
+          'application/pdf',
+          `Balance Statement - ${selectedCustomer.name}`
+        );
+        toast.dismiss(loadingToast);
+        if (result !== 'cancelled') {
+          toast.success(lang === 'en' ? "Statement PDF ready! ✅" : "Warqadda PDF waa la diyaariyay! ✅");
+        }
+      }
+    } catch (err) {
+      toast.dismiss(loadingToast);
+      console.error("Statement export failed:", err);
+      toast.error(
+        lang === 'en'
+          ? `Could not export statement: ${(err as Error)?.message || 'Unknown error'}`
+          : `Khalad ayaa dhacay: ${(err as Error)?.message || 'Isku day mar kale'}`
+      );
+    } finally {
+      setIsExportingStatement(false);
+    }
   };
 
   const handleUSDChange = (val: string) => {
@@ -680,11 +778,9 @@ export default function CustomersPage() {
                    </div>
                    <div className="pt-4 mt-2 border-t border-red-100 border-dashed">
                       <Button 
+                         type="button"
                          variant="ghost" 
-                         onClick={() => {
-                            handleDelete(selectedCustomer.id, selectedCustomer.name);
-                            setIsProfileOpen(false);
-                         }} 
+                         onClick={() => handleDelete(selectedCustomer.id, selectedCustomer.name)} 
                          className="w-full text-red-500 hover:text-red-700 hover:bg-red-50 font-bold h-12 rounded-xl"
                       >
                          <Trash2 className="h-4 w-4 mr-2" /> Xir / Delete Profile
@@ -694,6 +790,164 @@ export default function CustomersPage() {
               </>
             )}
          </DialogContent>
+      </Dialog>
+
+      {/* --- BALANCE STATEMENT PREVIEW & EXPORT MODAL (Works on iOS PWA + Desktop) --- */}
+      <Dialog open={isStatementOpen} onOpenChange={setIsStatementOpen}>
+        <DialogContent className="w-[calc(100%-1.5rem)] sm:max-w-[420px] rounded-3xl bg-white border-zinc-200 p-4 sm:p-6 shadow-2xl">
+          <DialogHeader className="mb-2">
+            <DialogTitle className="text-lg sm:text-xl font-black text-[#141b2d] flex items-center gap-2">
+              <Printer className="h-5 w-5 text-blue-600" />
+              {lang === 'en' ? 'Balance Statement' : 'Warqadda Deynta / Statement'}
+            </DialogTitle>
+          </DialogHeader>
+
+          {selectedCustomer && (
+            <div className="space-y-4">
+              {/* Printable & Exportable Card */}
+              <div
+                ref={statementCardRef}
+                className="bg-white border border-zinc-200 rounded-2xl p-5 font-mono text-xs text-[#141b2d] shadow-xs"
+              >
+                <div className="text-center border-b border-dashed border-zinc-300 pb-3 mb-3">
+                  <p className="text-[10px] font-bold uppercase tracking-widest text-zinc-500">
+                    Debt Statement #{selectedCustomer.id.slice(0, 6).toUpperCase()}
+                  </p>
+                  <h3 className="text-base font-black uppercase mt-1">{storeName || "DUKAAN PRO"}</h3>
+                  {tenantSettings?.receipt_header && (
+                    <p className="text-[10px] text-zinc-600 mt-0.5 whitespace-pre-wrap">
+                      {tenantSettings.receipt_header}
+                    </p>
+                  )}
+                  {(() => {
+                    if (!tenantSettings?.receipt_footer) return null;
+                    try {
+                      const parsed = JSON.parse(tenantSettings.receipt_footer);
+                      const phones = [parsed.phone1, parsed.phone2, parsed.phone3].filter(Boolean).join(" | ");
+                      const payments = [
+                        parsed.zaad ? `ZAAD: ${parsed.zaad}` : null,
+                        parsed.edahab ? `eDahab: ${parsed.edahab}` : null,
+                      ]
+                        .filter(Boolean)
+                        .join(" // ");
+                      return (
+                        <div className="text-[10px] font-bold text-zinc-700 mt-1 space-y-0.5">
+                          {phones && <p>Tel: {phones}</p>}
+                          {payments && <p>{payments}</p>}
+                        </div>
+                      );
+                    } catch {
+                      return null;
+                    }
+                  })()}
+                </div>
+
+                <div className="flex justify-between text-[10px] text-zinc-500 mb-3">
+                  <span>{new Date().toLocaleDateString()}</span>
+                  <span>{new Date().toLocaleTimeString()}</span>
+                </div>
+
+                <div className="space-y-1.5 mb-3">
+                  <div className="flex justify-between">
+                    <span className="font-bold uppercase text-zinc-500">Macmiilka:</span>
+                    <span className="font-black uppercase">{selectedCustomer.name}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="font-bold uppercase text-zinc-500">Taleefanka:</span>
+                    <span className="font-bold">{selectedCustomer.phone || "---"}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="font-bold uppercase text-zinc-500">Iibka Guud:</span>
+                    <span className="font-bold">{selectedCustomer.spent}</span>
+                  </div>
+                </div>
+
+                <div className="border-y-2 border-[#141b2d] py-2.5 my-3 space-y-1">
+                  <div className="flex justify-between items-center">
+                    <span className="font-black uppercase text-[11px]">
+                      {selectedCustomer.wallet_balance < 0 ? 'Balance / Deyn:' : 'Balance / Haraaga:'}
+                    </span>
+                    <span
+                      className={`text-base font-black ${
+                        selectedCustomer.wallet_balance < 0 ? 'text-red-600' : 'text-emerald-600'
+                      }`}
+                    >
+                      {selectedCustomer.wallet_balance < 0
+                        ? `-$${Math.abs(selectedCustomer.wallet_balance).toFixed(2)}`
+                        : `$${selectedCustomer.wallet_balance.toFixed(2)}`}
+                    </span>
+                  </div>
+                  <div className="flex justify-between text-[10px] text-zinc-500">
+                    <span>SLSH (Rate: {exchangeRate.toLocaleString()}):</span>
+                    <span className="font-bold">
+                      {(Math.abs(selectedCustomer.wallet_balance) * exchangeRate).toLocaleString()} SH
+                    </span>
+                  </div>
+                </div>
+
+                <p className="text-center text-[10px] italic font-bold text-zinc-500 pt-1">
+                  *** Mahadsanid / Thank You ***
+                </p>
+              </div>
+
+              {/* Action Buttons */}
+              <div className="grid grid-cols-2 gap-2.5">
+                <Button
+                  type="button"
+                  disabled={isExportingStatement}
+                  onClick={() => handleExportStatement('image')}
+                  className="bg-[#141b2d] hover:bg-black text-white rounded-xl h-12 font-bold text-xs"
+                >
+                  <Share2 className="h-4 w-4 mr-1.5" />
+                  {lang === 'en' ? 'Share / Image' : 'Dir / Sawir'}
+                </Button>
+                <Button
+                  type="button"
+                  disabled={isExportingStatement}
+                  onClick={() => handleExportStatement('pdf')}
+                  className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl h-12 font-bold text-xs"
+                >
+                  <Download className="h-4 w-4 mr-1.5" />
+                  {lang === 'en' ? 'Save / PDF' : 'PDF / Daabac'}
+                </Button>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={isExportingStatement}
+                onClick={() => handleExportStatement('print')}
+                className="w-full rounded-xl h-11 font-bold text-xs border-zinc-200 text-[#141b2d]"
+              >
+                <Printer className="h-4 w-4 mr-2" />
+                {lang === 'en' ? 'Print Statement (AirPrint / Thermal)' : 'Daabac Warqadda (Print)'}
+              </Button>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* --- DELETE CUSTOMER CONFIRMATION DIALOG (iOS PWA Safe) --- */}
+      <Dialog open={!!deleteTarget} onOpenChange={(open) => !open && setDeleteTarget(null)}>
+        <DialogContent className="w-[calc(100%-2rem)] sm:max-w-[380px] rounded-3xl bg-white border-zinc-200 p-6 shadow-2xl">
+          <DialogHeader>
+            <DialogTitle className="text-xl font-black text-red-600">
+              {lang === 'en' ? 'Delete Customer?' : 'Ma tirtiraysaa Macmiilkan?'}
+            </DialogTitle>
+          </DialogHeader>
+          <p className="text-sm text-zinc-600 font-medium">
+            {lang === 'en'
+              ? `Are you sure you want to permanently delete "${deleteTarget?.name}"?`
+              : `Ma hubtaa inaad si joogto ah u tirtirto macmiilka "${deleteTarget?.name}"?`}
+          </p>
+          <div className="grid grid-cols-2 gap-3 mt-2">
+            <Button type="button" variant="outline" onClick={() => setDeleteTarget(null)} className="rounded-xl h-11 font-bold">
+              {lang === 'en' ? 'Cancel' : 'Maya'}
+            </Button>
+            <Button type="button" onClick={confirmDeleteCustomer} className="bg-red-600 hover:bg-red-700 text-white rounded-xl h-11 font-bold">
+              {lang === 'en' ? 'Delete' : 'Haa, Tirtir'}
+            </Button>
+          </div>
+        </DialogContent>
       </Dialog>
 
       {/* --- ADD CUSTOMER DIALOG --- */}

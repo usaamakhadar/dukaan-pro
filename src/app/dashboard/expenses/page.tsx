@@ -42,6 +42,7 @@ export default function ExpensesPage() {
   
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);
+  const [deleteExpenseId, setDeleteExpenseId] = useState<string | null>(null);
   const [formData, setFormData] = useState({ id: '', category: '', amount: '', description: '', expense_date: new Date().toISOString().split('T')[0] });
 
   const categories = [
@@ -152,14 +153,20 @@ export default function ExpensesPage() {
     toast.success(lang === 'en' ? "Expense updated!" : "Kharashka waa la bedelay!");
   };
 
-  const handleDelete = async (id: string, e: React.MouseEvent) => {
+  const handleDelete = (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
-    if (confirm(lang === 'en' ? "Delete expense?" : "Ma hubtaa inaad tirtirto kharashkan?")) {
-      const { error } = await supabase.from('expenses').delete().eq('id', id);
-      if (!error) {
-        setExpenses(prev => prev.filter(c => c.id !== id));
-        toast.success(lang === 'en' ? "Expense deleted!" : "Wa la tirtiray!");
-      } else { toast.error(error.message); }
+    setDeleteExpenseId(id);
+  };
+
+  const confirmDeleteExpense = async () => {
+    if (!deleteExpenseId) return;
+    const { error } = await supabase.from('expenses').delete().eq('id', deleteExpenseId);
+    if (!error) {
+      setExpenses(prev => prev.filter(c => c.id !== deleteExpenseId));
+      toast.success(lang === 'en' ? "Expense deleted!" : "Kharashka waa la tirtiray!");
+      setDeleteExpenseId(null);
+    } else {
+      toast.error(error.message);
     }
   };
 
@@ -456,6 +463,30 @@ export default function ExpensesPage() {
             </Button>
             <Button variant="outline" type="button" onClick={() => setIsEditOpen(false)} className="rounded-2xl h-12 sm:h-14 border-zinc-100 px-6 font-bold text-zinc-400">Xir</Button>
           </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* --- DELETE EXPENSE CONFIRMATION DIALOG (iOS PWA Safe) --- */}
+      <Dialog open={!!deleteExpenseId} onOpenChange={(open) => !open && setDeleteExpenseId(null)}>
+        <DialogContent className="w-[calc(100%-2rem)] sm:max-w-[380px] rounded-3xl bg-white border-zinc-200 p-6 shadow-2xl">
+          <DialogHeader>
+            <DialogTitle className="text-xl font-black text-red-600">
+              {lang === 'en' ? 'Delete Expense?' : 'Ma tirtiraysaa Kharashkan?'}
+            </DialogTitle>
+          </DialogHeader>
+          <p className="text-sm text-zinc-600 font-medium">
+            {lang === 'en'
+              ? 'This expense record will be permanently deleted.'
+              : 'Kharashkan si joogto ah ayaa looga tirtiri doonaa diiwaanka.'}
+          </p>
+          <div className="grid grid-cols-2 gap-3 mt-2">
+            <Button type="button" variant="outline" onClick={() => setDeleteExpenseId(null)} className="rounded-xl h-11 font-bold">
+              {lang === 'en' ? 'Cancel' : 'Maya'}
+            </Button>
+            <Button type="button" onClick={confirmDeleteExpense} className="bg-red-600 hover:bg-red-700 text-white rounded-xl h-11 font-bold">
+              {lang === 'en' ? 'Delete' : 'Haa, Tirtir'}
+            </Button>
+          </div>
         </DialogContent>
       </Dialog>
     </div>

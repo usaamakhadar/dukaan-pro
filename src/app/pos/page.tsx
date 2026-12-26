@@ -26,8 +26,8 @@ import { barcodeService } from "@/lib/barcode/barcode-service";
 import { playErrorBeep } from "@/lib/barcode/scanner-audio";
 import { generateDailyOrderId } from "@/lib/order-utils";
 import { toPng } from 'html-to-image';
-import download from 'downloadjs';
 import { jsPDF } from 'jspdf';
+import { dataUrlToBlob, isIOSOrStandalone, shareOrDownloadBlob } from '@/lib/mobile-export';
 
 import {
   Dialog,
@@ -71,6 +71,7 @@ export default function POSPage() {
   const [isCustomerModalOpen, setIsCustomerModalOpen] = useState(false);
   const [customers, setCustomers] = useState<any[]>([]);
   const [selectedCustomer, setSelectedCustomer] = useState<any>(null);
+  const [walkInName, setWalkInName] = useState("");
   const [isCameraOpen, setIsCameraOpen] = useState(false);
   const [isCartOpenMobile, setIsCartOpenMobile] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -534,7 +535,7 @@ export default function POSPage() {
      const element = document.getElementById('receipt-print-area');
      if (!element) return;
      
-     toast.loading(lang === 'en' ? "Generating file..." : "Waa la diyaarinayaa...");
+     const loadingToast = toast.loading(lang === 'en' ? "Generating file..." : "Waa la diyaarinayaa...");
      
      try {
          // Force explicit dimensions for the cloned node so Safari doesn't clip overflowing edges on narrow screens
@@ -550,14 +551,22 @@ export default function POSPage() {
                position: 'relative'
             }
          });
-         const fileName = `receipt-${lastSaleData.orderId || lastSaleData.id.slice(0,8)}.pdf`;
+         const baseName = `receipt-${lastSaleData.orderId || lastSaleData.id.slice(0,8)}`;
 
          if (type === 'image') {
-            download(imgData, fileName.replace('.pdf', '.png'), 'image/png');
+            const blob = await dataUrlToBlob(imgData);
+            const result = await shareOrDownloadBlob(blob, `${baseName}.png`, 'image/png', `Receipt ${baseName}`);
+            toast.dismiss(loadingToast);
+            if (result !== 'cancelled') {
+               toast.success(lang === 'en' ? "Receipt ready! ✅" : "Rasiidhka waa la diyaariyay! ✅");
+            }
          } else {
             const tempImg = new window.Image();
             tempImg.src = imgData;
-            await new Promise(resolve => tempImg.onload = resolve);
+            await new Promise((resolve, reject) => {
+               tempImg.onload = resolve;
+               tempImg.onerror = reject;
+            });
             
             const pdf = new jsPDF({
                orientation: 'portrait',
@@ -565,15 +574,25 @@ export default function POSPage() {
                format: [80, (tempImg.height * 80) / tempImg.width]
             });
             pdf.addImage(imgData, 'PNG', 0, 0, 80, (tempImg.height * 80) / tempImg.width);
-            pdf.save(fileName);
+            const pdfBlob = pdf.output('blob');
+            const result = await shareOrDownloadBlob(pdfBlob, `${baseName}.pdf`, 'application/pdf', `Receipt ${baseName}`);
+            toast.dismiss(loadingToast);
+            if (result !== 'cancelled') {
+               toast.success(lang === 'en' ? "Receipt PDF ready! ✅" : "Rasiidhka PDF waa la diyaariyay! ✅");
+            }
          }
-         
-         toast.dismiss();
-         toast.success(lang === 'en' ? "Downloaded!" : "Waa la soo dejiyay!");
      } catch(err) {
-         toast.dismiss();
+         toast.dismiss(loadingToast);
          console.error(err);
          toast.error("Galdaloolo ayaa dhacday (" + (err as Error)?.message + ")");
+     }
+  };
+
+  const handlePrintReceiptClick = () => {
+     if (isIOSOrStandalone()) {
+        handleDownloadReceipt('pdf');
+     } else {
+        window.print();
      }
   };
 
@@ -1013,12 +1032,7 @@ export default function POSPage() {
               className="flex items-center text-zinc-700 text-sm font-medium cursor-pointer hover:text-blue-600 transition-colors"
               onClick={() => {
                  if (!selectedCustomer) {
-                    const tempName = window.prompt(lang === 'en' ? "Enter walk-in name (Optional):" : "Gali magaca socotada (Ikhtiyaari):");
-                    if (tempName) {
-                       setSelectedCustomer({ id: 'guest', name: tempName, phone: '' });
-                    } else {
-                       toast.success(lang === 'en' ? "Walk-In Mode Ready. Just add items!" : "Waa diyaar! Qofka socotada ah magac uma baahna, alaabta ka iibi.");
-                    }
+                    setIsCustomerModalOpen(true);
                  }
               }}
             >
@@ -1210,7 +1224,30 @@ export default function POSPage() {
             </button>
             
             <h2 className="text-2xl font-extrabold text-[#141b2d] mb-1">{lang === 'en' ? 'Select Customer' : 'Dooro Macmiil'}</h2>
-            <p className="text-zinc-500 mb-6 font-medium text-sm">{lang === 'en' ? 'Assign this sale to a specific customer.' : 'Ku xidh iibkan macmiil gaar ah.'}</p>
+            <p className="text-zinc-500 mb-4 font-medium text-sm">{lang === 'en' ? 'Assign this sale to a specific customer or walk-in name.' : 'Ku xidh iibkan macmiil gaar ah ama qor magaca socotada.'}</p>
+
+            {/* Quick Walk-In Name (Replaces window.prompt for iOS PWA) */}
+            <div className="flex gap-2 mb-4">
+              <Input
+                value={walkInName}
+                onChange={(e) => setWalkInName(e.target.value)}
+                placeholder={lang === 'en' ? 'Walk-in name (optional)...' : 'Magaca macmiilka socotada...'}
+                className="bg-[#f9f9fb] h-11 rounded-xl border-zinc-200 text-sm"
+              />
+              <Button
+                type="button"
+                onClick={() => {
+                  if (walkInName.trim()) {
+                    setSelectedCustomer({ id: 'guest', name: walkInName.trim(), phone: '' });
+                    setWalkInName('');
+                  }
+                  setIsCustomerModalOpen(false);
+                }}
+                className="bg-[#141b2d] hover:bg-black text-white rounded-xl h-11 px-4 text-xs font-bold shrink-0"
+              >
+                {lang === 'en' ? 'Use' : 'Adeegso'}
+              </Button>
+            </div>
             
             <div className="space-y-2 max-h-72 overflow-y-auto mb-4">
               {customers.map(c => (
@@ -1391,7 +1428,7 @@ export default function POSPage() {
                 {/* UI Action Buttons */}
                 <div className="p-4 bg-zinc-50 border-t border-zinc-100 flex flex-col gap-2 shrink-0">
                    <Button 
-                     onClick={() => window.print()} 
+                     onClick={handlePrintReceiptClick} 
                      className="w-full bg-[#009b5a] hover:bg-[#00854d] text-white font-bold rounded-xl h-12 shadow-sm text-sm active:scale-98 transition-all"
                    >
                       🖨️ {lang === 'en' ? 'Print Receipt' : 'Daabac Rasiidhka'}

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from "react";
+import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { DollarSign, Percent, TrendingUp, Users, Wallet, PackageOpen } from "lucide-react";
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
@@ -102,10 +103,10 @@ export default function DashboardOverview() {
   };
 
   const stats = [
-    { title: lang === 'en' ? 'Total Revenue' : 'Dakhliga Iibka', value: `$${metrics.revenue.toFixed(2)}`, icon: DollarSign, trend: `+$${metrics.todaysSales.toFixed(2)} Today`, pos: true },
-    { title: lang === 'en' ? 'Total Expenses' : 'Kharashaadka', value: `$${metrics.expenses.toFixed(2)}`, icon: Wallet, trend: "Outflow", pos: false },
-    { title: lang === 'en' ? 'Customers' : 'Macaamiisha', value: metrics.customersCount.toString(), icon: Users, trend: "Registered", pos: true },
-    { title: lang === 'en' ? 'Inventory Items' : 'Tirada Alaabaha', value: metrics.productsCount.toString(), icon: PackageOpen, trend: "In Stock", pos: true }
+    { title: lang === 'en' ? 'Total Revenue' : 'Dakhliga Iibka', value: `$${metrics.revenue.toFixed(2)}`, icon: DollarSign, trend: `+$${metrics.todaysSales.toFixed(2)} Today`, pos: true, href: '/dashboard/invoices' },
+    { title: lang === 'en' ? 'Total Expenses' : 'Kharashaadka', value: `$${metrics.expenses.toFixed(2)}`, icon: Wallet, trend: "Outflow", pos: false, href: '/dashboard/expenses' },
+    { title: lang === 'en' ? 'Customers' : 'Macaamiisha', value: metrics.customersCount.toString(), icon: Users, trend: "Registered", pos: true, href: '/dashboard/customers' },
+    { title: lang === 'en' ? 'Inventory Items' : 'Tirada Alaabaha', value: metrics.productsCount.toString(), icon: PackageOpen, trend: "In Stock", pos: true, href: '/dashboard/inventory' }
   ];
 
   return (
@@ -119,7 +120,8 @@ export default function DashboardOverview() {
       
       <div className="grid gap-4 grid-cols-2 lg:grid-cols-4">
         {stats.map((stat, i) => (
-          <Card key={i} className="bg-white border-zinc-100 shadow-[0_2px_20px_-5px_rgba(0,0,0,0.05)] rounded-3xl transition-all hover:shadow-[0_8px_30px_-5px_rgba(0,0,0,0.1)] hover:-translate-y-1 cursor-pointer overflow-hidden relative group">
+          <Link href={stat.href} key={i} className="block">
+          <Card className="h-full bg-white border-zinc-100 shadow-[0_2px_20px_-5px_rgba(0,0,0,0.05)] rounded-3xl transition-all hover:shadow-[0_8px_30px_-5px_rgba(0,0,0,0.1)] hover:-translate-y-1 cursor-pointer overflow-hidden relative group">
             <div className="absolute top-0 right-0 -mr-6 -mt-6 w-24 h-24 bg-blue-500 rounded-full blur-[40px] opacity-10 group-hover:opacity-20 transition-opacity" />
             <CardHeader className="flex flex-row items-center justify-between pb-1 p-3 sm:p-4 md:p-5 z-10 relative">
               <CardTitle className="text-xs font-extrabold text-zinc-400 uppercase tracking-widest truncate mr-2">
@@ -138,6 +140,7 @@ export default function DashboardOverview() {
               </p>
             </CardContent>
           </Card>
+          </Link>
         ))}
       </div>
 

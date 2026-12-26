@@ -139,7 +139,7 @@ test.describe('Mobile Responsive & Safe-Area Audit (iPhone 393x852)', () => {
       const firstCustomerRow = page.locator('tbody tr').first();
       if (await firstCustomerRow.isVisible().catch(() => false)) {
         await firstCustomerRow.click();
-        const profileDialog = page.locator('[data-slot="dialog-content"]');
+        const profileDialog = page.locator('[data-slot="dialog-content"]').first();
         await assertInsideViewport(page, profileDialog, 'Customers: Profile Modal', 8);
 
         const headerButtons = profileDialog.locator('button').filter({ has: page.locator('svg') });
@@ -152,6 +152,35 @@ test.describe('Mobile Responsive & Safe-Area Audit (iPhone 393x852)', () => {
           'Printer button and Close button must not overlap'
         ).toBeLessThanOrEqual(closeBtnBox!.x + 1);
 
+        // Tap Printer button -> verify Balance Statement Modal opens cleanly on mobile!
+        await headerButtons.nth(0).click();
+        const statementDialog = page.locator('[data-slot="dialog-content"]', {
+          hasText: /Balance Statement|Warqadda Deynta/i,
+        });
+        await assertInsideViewport(page, statementDialog, 'Customers: Balance Statement Modal', 8);
+        await assertInsideViewport(
+          page,
+          statementDialog.locator('button', { hasText: /Share \/ Image|Dir \/ Sawir/i }),
+          'Statement: Share/Image Button'
+        );
+        await assertInsideViewport(
+          page,
+          statementDialog.locator('button', { hasText: /Save \/ PDF|PDF \/ Daabac/i }),
+          'Statement: Save/PDF Button'
+        );
+        await page.keyboard.press('Escape');
+        await expect(statementDialog).toBeHidden({ timeout: 5000 });
+
+        // Tap Delete Profile button -> verify iOS-safe confirmation dialog opens & cancels cleanly
+        await profileDialog.locator('button', { hasText: /Delete Profile/i }).click();
+        const confirmDeleteDialog = page.locator('[data-slot="dialog-content"]', {
+          hasText: /Delete Customer\?|Ma tirtiraysaa Macmiilkan\?/i,
+        });
+        await assertInsideViewport(page, confirmDeleteDialog, 'Customers: Delete Confirm Dialog', 8);
+        await confirmDeleteDialog.locator('button', { hasText: /Cancel|Maya/i }).click();
+        await expect(confirmDeleteDialog).toBeHidden({ timeout: 5000 });
+
+        // Close profile modal
         await headerButtons.nth(1).click();
         await expect(profileDialog).toBeHidden({ timeout: 5000 });
       }
