@@ -31,6 +31,46 @@ type Customer = {
   spent: string;
 };
 
+type DebtSaleItem = {
+  quantity: number;
+  unit_price: number;
+  total_price: number;
+  products: { name: string } | { name: string }[] | null;
+};
+
+type DebtSale = {
+  id: string;
+  created_at: string;
+  total_amount: number;
+  status: string;
+  payment_method: string;
+  sale_items: DebtSaleItem[];
+};
+
+type DebtPayment = {
+  id: string;
+  amount: number;
+  payment_method: string;
+  payment_date: string;
+};
+
+function getItemProductName(item: DebtSaleItem): string {
+  if (!item.products) return 'Item';
+  if (Array.isArray(item.products)) return item.products[0]?.name || 'Item';
+  return item.products.name || 'Item';
+}
+
+function formatPaymentMethodLabel(pm: string): string {
+  switch (pm) {
+    case 'cash_usd': return 'Cash (USD)';
+    case 'cash_slsh': return 'Cash (SLSH)';
+    case 'zaad': return 'ZAAD';
+    case 'edahab': return 'eDahab';
+    case 'evc_plus': return 'EVC Plus';
+    default: return (pm || 'Cash').replace('_', ' ').toUpperCase();
+  }
+}
+
 const PrintPageStyles = () => (
   <style dangerouslySetInnerHTML={{ __html: `
     @media print {
@@ -102,6 +142,9 @@ export default function CustomersPage() {
   const [isExportingStatement, setIsExportingStatement] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);
   const statementCardRef = useRef<HTMLDivElement>(null);
+  const [customerDebtSales, setCustomerDebtSales] = useState<DebtSale[]>([]);
+  const [customerPayments, setCustomerPayments] = useState<DebtPayment[]>([]);
+  const [isLoadingLedger, setIsLoadingLedger] = useState(false);
   const [isPaying, setIsPaying] = useState(false);
   const [paymentAmount, setPaymentAmount] = useState("");
   const [paymentAmountSLSH, setPaymentAmountSLSH] = useState("");
@@ -144,9 +187,9 @@ export default function CustomersPage() {
         
       if (custData) {
         setCustomers(custData.map((c: any) => {
-          // Aggregate spent from completed sales
+          // Aggregate total spent across completed and debt (credit) sales
           const spent = c.sales
-             ?.filter((s: any) => s.status === 'completed')
+             ?.filter((s: any) => s.status !== 'refunded' && s.status !== 'cancelled')
              ?.reduce((acc: number, curr: any) => acc + Number(curr.total_amount), 0) || 0;
 
           return {
@@ -283,11 +326,41 @@ export default function CustomersPage() {
     setPaymentAmountSLSH("");
     setIsPaying(false);
     fetchCustomers();
-    // Update modal local state
+    // Update modal local state and refresh ledger history
     setSelectedCustomer(prev => prev ? { ...prev, wallet_balance: newBal } : null);
+    fetchCustomerLedger(selectedCustomer.id);
+  };
+
+  const fetchCustomerLedger = async (customerId: string) => {
+    setIsLoadingLedger(true);
+    try {
+      const [salesRes, paymentsRes] = await Promise.all([
+        supabase
+          .from('sales')
+          .select('id, created_at, total_amount, status, payment_method, sale_items(quantity, unit_price, total_price, products(name))')
+          .eq('customer_id', customerId)
+          .or('status.eq.debt,payment_method.eq.credit,payment_method.eq.deyn')
+          .order('created_at', { ascending: false }),
+        supabase
+          .from('payments')
+          .select('id, amount, payment_method, payment_date')
+          .eq('customer_id', customerId)
+          .order('payment_date', { ascending: false }),
+      ]);
+
+      setCustomerDebtSales((salesRes.data as DebtSale[]) || []);
+      setCustomerPayments((paymentsRes.data as DebtPayment[]) || []);
+    } catch (err) {
+      console.error('Failed to fetch customer debt ledger:', err);
+    } finally {
+      setIsLoadingLedger(false);
+    }
   };
 
   const handlePrintStatement = () => {
+    if (selectedCustomer) {
+      fetchCustomerLedger(selectedCustomer.id);
+    }
     setIsStatementOpen(true);
   };
 
@@ -396,8 +469,24 @@ export default function CustomersPage() {
 
   const handleOpenProfile = (c: Customer) => {
     setSelectedCustomer(c);
+    setCustomerDebtSales([]);
+    setCustomerPayments([]);
     setIsProfileOpen(true);
+    fetchCustomerLedger(c.id);
   };
+
+  const debtLineItems = customerDebtSales.flatMap((sale) =>
+    (sale.sale_items || []).map((item, idx) => ({
+      key: `${sale.id}-${idx}`,
+      date: sale.created_at,
+      name: getItemProductName(item),
+      quantity: item.quantity,
+      unitPrice: Number(item.unit_price),
+      totalPrice: Number(item.total_price),
+    }))
+  );
+  const totalDebtTaken = customerDebtSales.reduce((acc, s) => acc + Number(s.total_amount || 0), 0);
+  const totalDebtPaid = customerPayments.reduce((acc, p) => acc + Number(p.amount || 0), 0);
 
   return (
     <div className="space-y-6 max-w-6xl relative">
@@ -464,6 +553,39 @@ export default function CustomersPage() {
                     <span className="font-bold uppercase text-[9px]">Taleefanka:</span>
                     <span className="font-bold text-[9px]">{selectedCustomer.phone || "---"}</span>
                  </div>
+
+                 {debtLineItems.length > 0 && (
+                    <div className="mt-2 pt-1 border-t border-dashed border-black">
+                       <p className="text-[8px] font-black uppercase mb-1">Alaabta Deynta (Debt Items):</p>
+                       <div className="flex justify-between text-[8px] font-black border-b border-black pb-0.5 mb-1">
+                          <span className="w-1/2">SHAYGA</span>
+                          <span className="w-1/6 text-center">QTY</span>
+                          <span className="w-1/3 text-right">QIIMAHA</span>
+                       </div>
+                       {debtLineItems.map((item) => (
+                          <div key={item.key} className="flex justify-between items-start text-[8px] py-0.5 border-b border-zinc-100">
+                             <div className="w-1/2 pr-1">
+                                <p className="font-bold uppercase leading-tight">{item.name}</p>
+                                <p className="text-[7px] opacity-70">{new Date(item.date).toLocaleDateString()}</p>
+                             </div>
+                             <span className="w-1/6 text-center">x{item.quantity}</span>
+                             <span className="w-1/3 text-right font-bold">${item.totalPrice.toFixed(2)}</span>
+                          </div>
+                       ))}
+                    </div>
+                 )}
+
+                 {customerPayments.length > 0 && (
+                    <div className="mt-2 pt-1 border-t border-dashed border-black">
+                       <p className="text-[8px] font-black uppercase mb-1">Lacagaha la Bixiyay (Payments):</p>
+                       {customerPayments.map((p) => (
+                          <div key={p.id} className="flex justify-between text-[8px] py-0.5">
+                             <span>{new Date(p.payment_date).toLocaleDateString()} ({formatPaymentMethodLabel(p.payment_method)})</span>
+                             <span className="font-bold">-${Number(p.amount).toFixed(2)}</span>
+                          </div>
+                       ))}
+                    </div>
+                 )}
                  
                  <div className="border-y border-black mt-2 py-1">
                     <div className="flex justify-between items-center">
@@ -719,6 +841,44 @@ export default function CustomersPage() {
                       </div>
                    </div>
 
+                   {/* Debt Items History inside Profile */}
+                   {(isLoadingLedger || debtLineItems.length > 0 || customerPayments.length > 0) && (
+                      <div className="bg-[#f9f9fb] border border-zinc-200/80 rounded-2xl p-4 space-y-2.5">
+                         <div className="flex items-center justify-between">
+                            <h4 className="text-[#141b2d] font-black text-xs uppercase tracking-wider flex items-center gap-1.5">
+                               <History className="h-3.5 w-3.5 text-blue-600" />
+                               {lang === 'en' ? 'Items Taken on Debt' : 'Alaabta Deynta lagu Qaatay'}
+                            </h4>
+                            <span className="text-[10px] font-extrabold text-zinc-400">
+                               {debtLineItems.length} {lang === 'en' ? 'items' : 'shay'}
+                            </span>
+                         </div>
+                         {isLoadingLedger ? (
+                            <p className="text-xs text-zinc-400 font-medium py-2">
+                               {lang === 'en' ? 'Loading debt items...' : 'Soo dejinaya alaabta deynta...'}
+                            </p>
+                         ) : debtLineItems.length === 0 ? (
+                            <p className="text-xs text-zinc-400 font-medium">
+                               {lang === 'en' ? 'No itemized debt sales recorded.' : 'Alaab deyn ah oo diiwaangashan lama helin.'}
+                            </p>
+                         ) : (
+                            <div className="max-h-40 overflow-y-auto divide-y divide-zinc-200/60 pr-1 custom-scrollbar">
+                               {debtLineItems.map((item) => (
+                                  <div key={item.key} className="py-2 flex items-center justify-between gap-2 text-xs">
+                                     <div className="min-w-0">
+                                        <p className="font-bold text-[#141b2d] truncate">{item.name}</p>
+                                        <p className="text-[10px] text-zinc-400 font-medium">
+                                           {new Date(item.date).toLocaleDateString()} · {item.quantity} × ${item.unitPrice.toFixed(2)}
+                                        </p>
+                                     </div>
+                                     <span className="font-black text-red-600 shrink-0">${item.totalPrice.toFixed(2)}</span>
+                                  </div>
+                               ))}
+                            </div>
+                         )}
+                      </div>
+                   )}
+
                    {/* Payment Section */}
                    {selectedCustomer.wallet_balance < 0 && (
                       <div className="bg-red-50 border border-red-100 rounded-3xl p-6">
@@ -862,8 +1022,75 @@ export default function CustomersPage() {
                   </div>
                 </div>
 
+                {/* Itemized Debt Purchases */}
+                <div className="border-t border-dashed border-zinc-300 pt-2.5 mb-3">
+                  <p className="text-[10px] font-black uppercase tracking-wider text-[#141b2d] mb-2">
+                    {lang === 'en' ? 'Items Taken on Debt' : 'Alaabta Deynta lagu Qaatay'}
+                  </p>
+                  {isLoadingLedger ? (
+                    <p className="text-[10px] text-zinc-400 py-1">Loading items...</p>
+                  ) : debtLineItems.length === 0 ? (
+                    <p className="text-[10px] text-zinc-400 italic">
+                      {lang === 'en' ? 'Opening / Manual Balance (No itemized sales)' : 'Deyn hore (Alaab gaar ah kuma xidhna)'}
+                    </p>
+                  ) : (
+                    <div>
+                      <div className="flex justify-between border-y border-zinc-300 py-1 text-[10px] font-black uppercase text-zinc-600 mb-1">
+                        <span className="w-[54%]">Shayga</span>
+                        <span className="w-[18%] text-center">Qty</span>
+                        <span className="w-[28%] text-right">Qiimaha</span>
+                      </div>
+                      <div className="space-y-1.5">
+                        {debtLineItems.map((item) => (
+                          <div key={item.key} className="flex justify-between items-start text-[11px] leading-tight">
+                            <div className="w-[54%] pr-1">
+                              <p className="font-bold uppercase text-[#141b2d] break-words">{item.name}</p>
+                              <p className="text-[9px] text-zinc-400">
+                                {new Date(item.date).toLocaleDateString()} · ${item.unitPrice.toFixed(2)}
+                              </p>
+                            </div>
+                            <span className="w-[18%] text-center font-bold">x{item.quantity}</span>
+                            <span className="w-[28%] text-right font-black">${item.totalPrice.toFixed(2)}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Debt Payments Received (if any) */}
+                {customerPayments.length > 0 && (
+                  <div className="border-t border-dashed border-zinc-300 pt-2.5 mb-3">
+                    <p className="text-[10px] font-black uppercase tracking-wider text-emerald-700 mb-1.5">
+                      {lang === 'en' ? 'Payments Received' : 'Lacagaha la Bixiyay'}
+                    </p>
+                    <div className="space-y-1">
+                      {customerPayments.map((p) => (
+                        <div key={p.id} className="flex justify-between text-[10px]">
+                          <span className="text-zinc-600">
+                            {new Date(p.payment_date).toLocaleDateString()} ({formatPaymentMethodLabel(p.payment_method)})
+                          </span>
+                          <span className="font-black text-emerald-600">-${Number(p.amount).toFixed(2)}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
                 <div className="border-y-2 border-[#141b2d] py-2.5 my-3 space-y-1">
-                  <div className="flex justify-between items-center">
+                  {totalDebtTaken > 0 && (
+                    <div className="flex justify-between text-[10px] text-zinc-600">
+                      <span className="font-bold uppercase">{lang === 'en' ? 'Total Debt Taken:' : 'Wadarta Deynta:'}</span>
+                      <span className="font-bold">${totalDebtTaken.toFixed(2)}</span>
+                    </div>
+                  )}
+                  {totalDebtPaid > 0 && (
+                    <div className="flex justify-between text-[10px] text-emerald-700">
+                      <span className="font-bold uppercase">{lang === 'en' ? 'Total Paid:' : 'Wadarta la Bixiyay:'}</span>
+                      <span className="font-bold">-${totalDebtPaid.toFixed(2)}</span>
+                    </div>
+                  )}
+                  <div className="flex justify-between items-center pt-1">
                     <span className="font-black uppercase text-[11px]">
                       {selectedCustomer.wallet_balance < 0 ? 'Balance / Deyn:' : 'Balance / Haraaga:'}
                     </span>

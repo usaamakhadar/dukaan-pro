@@ -152,12 +152,15 @@ test.describe('Mobile Responsive & Safe-Area Audit (iPhone 393x852)', () => {
           'Printer button and Close button must not overlap'
         ).toBeLessThanOrEqual(closeBtnBox!.x + 1);
 
-        // Tap Printer button -> verify Balance Statement Modal opens cleanly on mobile!
+        // Tap Printer button -> verify Balance Statement Modal opens cleanly on mobile with Debt Items section!
         await headerButtons.nth(0).click();
         const statementDialog = page.locator('[data-slot="dialog-content"]', {
           hasText: /Balance Statement|Warqadda Deynta/i,
         });
         await assertInsideViewport(page, statementDialog, 'Customers: Balance Statement Modal', 8);
+        await expect(
+          statementDialog.locator('text=/Items Taken on Debt|Alaabta Deynta lagu Qaatay/i')
+        ).toBeVisible({ timeout: 10000 });
         await assertInsideViewport(
           page,
           statementDialog.locator('button', { hasText: /Share \/ Image|Dir \/ Sawir/i }),
