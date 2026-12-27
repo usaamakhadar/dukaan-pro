@@ -394,7 +394,98 @@ export default function InventoryPage() {
           </div>
       </div>
 
-      <div className="border border-zinc-100 rounded-3xl overflow-hidden bg-white shadow-[0_2px_20px_-5px_rgba(0,0,0,0.05)] w-full overflow-x-auto custom-scrollbar">
+      {/* MOBILE CARD VIEW (No hidden off-screen columns or buttons!) */}
+      <div className="md:hidden space-y-3">
+        {isLoading ? (
+          <div className="text-center py-12 bg-white rounded-3xl border border-zinc-100 text-zinc-500 font-medium">
+            Loading Inventory...
+          </div>
+        ) : filteredInventory.length === 0 ? (
+          <div className="text-center py-12 bg-white rounded-3xl border border-dashed border-zinc-200 text-zinc-500 font-medium">
+            No results found for "{searchQuery}"
+          </div>
+        ) : filteredInventory.map((item) => (
+          <div
+            key={item.id}
+            data-testid="inventory-mobile-card"
+            className="bg-white border border-zinc-100 rounded-2xl p-3.5 shadow-[0_2px_16px_-4px_rgba(0,0,0,0.06)] space-y-3"
+          >
+            <div className="flex items-start gap-3">
+              <div className="h-12 w-12 shrink-0 bg-white border border-zinc-100 shadow-xs rounded-xl overflow-hidden flex items-center justify-center p-0.5">
+                <img
+                  src={item.image_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(item.name)}&background=random&color=fff&size=100&font-size=0.4`}
+                  alt={item.name}
+                  referrerPolicy="no-referrer"
+                  onError={(e) => {
+                    e.currentTarget.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(item.name)}&background=random&color=fff&size=100&font-size=0.4`;
+                  }}
+                  className="w-full h-full object-cover rounded-lg"
+                />
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="flex items-start justify-between gap-2">
+                  <p className="font-extrabold text-[#141b2d] text-sm leading-snug break-words">{item.name}</p>
+                  <Badge
+                    variant="outline"
+                    className={`shrink-0 text-[10px] font-bold px-2 py-0.5 border-transparent ${
+                      item.stock > 10 ? "bg-green-50 text-green-600 ring-1 ring-green-500/20" :
+                      item.stock === 0 ? "bg-red-50 text-red-600 ring-1 ring-red-500/20" :
+                      "bg-yellow-50 text-yellow-600 ring-1 ring-yellow-500/20"
+                    }`}
+                  >
+                    {getTranslatedStatus(item.status)}
+                  </Badge>
+                </div>
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-1 text-[11px] font-bold text-zinc-400">
+                  <span className="uppercase">{item.sku}</span>
+                  {item.barcode && <span className="text-zinc-500">· {item.barcode}</span>}
+                </div>
+                {item.parent_product_id && (() => {
+                  const parent = inventory.find(p => p.id === item.parent_product_id);
+                  return parent ? (
+                    <p className="text-[10px] text-blue-500 font-bold mt-1 uppercase tracking-wide">
+                      📦 Laga jaro: {parent.name} (1 → {item.breakdown_ratio || 1})
+                    </p>
+                  ) : null;
+                })()}
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between pt-2.5 border-t border-zinc-100">
+              <div className="flex items-center gap-3">
+                <span className="text-base font-black text-[#141b2d]">${item.price}</span>
+                <span className="text-xs font-extrabold text-zinc-500 bg-zinc-100 px-2.5 py-1 rounded-lg">
+                  {t('stock')}: {item.stock}
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                <Button
+                  type="button"
+                  onClick={() => handleOpenEdit(item)}
+                  variant="outline"
+                  size="sm"
+                  className="h-9 px-3 border-zinc-200 text-[#141b2d] rounded-xl font-bold text-xs hover:bg-blue-50 hover:text-blue-600 hover:border-blue-200"
+                >
+                  <Pencil className="h-3.5 w-3.5 mr-1.5" />
+                  {lang === 'en' ? 'Edit' : 'Bedel'}
+                </Button>
+                <Button
+                  type="button"
+                  onClick={() => handleDelete(item.id, item.name)}
+                  variant="outline"
+                  size="icon"
+                  className="h-9 w-9 border-red-100 bg-red-50/60 text-red-600 rounded-xl hover:bg-red-100"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* DESKTOP TABLE VIEW */}
+      <div className="hidden md:block border border-zinc-100 rounded-3xl overflow-hidden bg-white shadow-[0_2px_20px_-5px_rgba(0,0,0,0.05)] w-full overflow-x-auto custom-scrollbar">
         <div className="min-w-[800px] lg:min-w-full">
           <Table>
           <TableHeader>

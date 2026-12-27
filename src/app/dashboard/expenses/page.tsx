@@ -272,7 +272,66 @@ export default function ExpensesPage() {
              <p className="font-bold uppercase tracking-widest text-xs">No records found / Kharash lama helin</p>
            </div>
         ) : (
-          <div className="bg-white rounded-3xl border border-zinc-200 shadow-2xl overflow-hidden overflow-x-auto">
+          <>
+          {/* MOBILE CARD VIEW */}
+          <div className="md:hidden space-y-3">
+            {filteredExpenses.map((exp) => {
+              const { Icon, color } = getCategoryIcon(exp.category);
+              return (
+                <div
+                  key={exp.id}
+                  data-testid="expense-mobile-card"
+                  onClick={() => handleOpenEdit(exp)}
+                  className="bg-white rounded-2xl border border-zinc-200/80 p-4 shadow-sm active:scale-[0.99] transition-all cursor-pointer space-y-3"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className={`h-10 w-10 ${color} rounded-2xl flex items-center justify-center shadow-xs shrink-0`}>
+                        <Icon className="h-5 w-5" />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="font-black text-[#141b2d] uppercase text-xs tracking-wider truncate">
+                          {lang === 'en' ? exp.category : (categories.find(c => c.name === exp.category)?.som || exp.category)}
+                        </p>
+                        <p className="text-[11px] font-bold text-zinc-400 flex items-center mt-0.5">
+                          <Calendar className="h-3 w-3 mr-1 shrink-0" />
+                          {new Date(exp.expense_date).toLocaleDateString(undefined, { dateStyle: 'medium' })}
+                        </p>
+                      </div>
+                    </div>
+                    <p className="text-base font-black text-red-600 shrink-0">-${Number(exp.amount).toFixed(2)}</p>
+                  </div>
+
+                  <div className="flex items-center justify-between pt-2.5 border-t border-zinc-100 gap-2">
+                    <p className="text-xs font-semibold text-zinc-500 truncate">{exp.description || '---'}</p>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleOpenEdit(exp);
+                        }}
+                        className="px-3 h-8 bg-zinc-100 text-[#141b2d] rounded-xl text-xs font-bold flex items-center gap-1 hover:bg-blue-600 hover:text-white transition-all"
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                        {lang === 'en' ? 'Edit' : 'Bedel'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={(e) => handleDelete(exp.id, e)}
+                        className="p-2 bg-red-50 text-red-600 rounded-xl hover:bg-red-600 hover:text-white transition-all"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* DESKTOP TABLE VIEW */}
+          <div className="hidden md:block bg-white rounded-3xl border border-zinc-200 shadow-2xl overflow-hidden overflow-x-auto">
             <table className="w-full text-left border-collapse min-w-[800px]">
               <thead>
                 <tr className="bg-[#f9f9fb] border-b border-zinc-100">
@@ -329,6 +388,7 @@ export default function ExpensesPage() {
               </tbody>
             </table>
           </div>
+          </>
         )}
       </div>
 

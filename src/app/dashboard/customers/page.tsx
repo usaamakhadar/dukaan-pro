@@ -669,7 +669,96 @@ export default function CustomersPage() {
               <p className="text-lg font-medium">{lang === 'en' ? `No results for "${searchQuery}"` : `Wax natiijo ah looma helin "${searchQuery}"`}</p>
             </div>
          ) : (
-          <div className="bg-white rounded-3xl border border-zinc-200 shadow-xl overflow-hidden overflow-x-auto min-w-full">
+          <>
+          {/* MOBILE CARD VIEW (All buttons & debt info immediately visible!) */}
+          <div className="md:hidden space-y-3">
+            {filteredCustomers.map((c) => {
+              const initials = c.name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
+              const colors = ['bg-blue-100 text-blue-600', 'bg-purple-100 text-purple-600', 'bg-emerald-100 text-emerald-600', 'bg-orange-100 text-orange-600', 'bg-pink-100 text-pink-600'];
+              const colorClass = colors[c.name.length % colors.length];
+
+              return (
+                <div
+                  key={c.id}
+                  data-testid="customer-mobile-card"
+                  onClick={() => handleOpenProfile(c)}
+                  className="bg-white rounded-2xl border border-zinc-200/80 p-4 shadow-sm active:scale-[0.99] transition-all cursor-pointer space-y-3"
+                >
+                  <div className="flex items-start justify-between gap-2.5">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className={`h-11 w-11 ${colorClass} rounded-2xl flex items-center justify-center font-black text-sm shadow-xs shrink-0`}>
+                        {initials}
+                      </div>
+                      <div className="min-w-0">
+                        <p className="font-black text-[#141b2d] uppercase text-sm tracking-tight truncate">{c.name}</p>
+                        <p className="text-xs text-zinc-500 font-semibold flex items-center mt-0.5 truncate">
+                          <Phone className="h-3 w-3 mr-1 text-zinc-400 shrink-0" />
+                          {c.phone || 'No Phone'}
+                        </p>
+                      </div>
+                    </div>
+                    <div className={`shrink-0 inline-flex items-center px-2.5 py-1 rounded-xl border text-xs font-black ${c.wallet_balance < 0 ? 'bg-red-50 border-red-100 text-red-600' : 'bg-emerald-50 border-emerald-100 text-emerald-600'}`}>
+                      {c.wallet_balance < 0 ? `-$${Math.abs(c.wallet_balance).toFixed(2)}` : `$${c.wallet_balance.toFixed(2)}`}
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between pt-2.5 border-t border-zinc-100">
+                    <div className="text-xs font-bold text-zinc-500">
+                      {lang === 'en' ? 'Spent:' : 'Iibka:'} <span className="font-black text-[#141b2d]">{c.spent}</span>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      {c.phone && (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          className="h-9 w-9 bg-emerald-50 text-emerald-600 hover:bg-emerald-100 rounded-xl"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            if (c.phone) {
+                              window.open(`https://wa.me/${c.phone.replace(/\s+/g, '')}`, '_blank');
+                            }
+                          }}
+                        >
+                          <Phone className="h-4 w-4" />
+                        </Button>
+                      )}
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="h-9 w-9 bg-zinc-100 text-[#141b2d] hover:bg-zinc-200 rounded-xl"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setSelectedCustomer(c);
+                          fetchCustomerLedger(c.id);
+                          setIsStatementOpen(true);
+                        }}
+                      >
+                        <Printer className="h-4 w-4" />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="h-9 px-3 bg-[#f4f7fe] text-blue-600 hover:bg-blue-100 rounded-xl font-bold text-xs"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleOpenProfile(c);
+                        }}
+                      >
+                        <Pencil className="h-3.5 w-3.5 mr-1" />
+                        {lang === 'en' ? 'Open' : 'Fur'}
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* DESKTOP TABLE VIEW */}
+          <div className="hidden md:block bg-white rounded-3xl border border-zinc-200 shadow-xl overflow-hidden overflow-x-auto min-w-full">
             <table className="w-full text-left border-collapse min-w-[800px]">
               <thead>
                 <tr className="bg-[#f9f9fb] border-b border-zinc-100">
@@ -764,6 +853,7 @@ export default function CustomersPage() {
               </tbody>
             </table>
           </div>
+          </>
          )}
         </div>
       </div>

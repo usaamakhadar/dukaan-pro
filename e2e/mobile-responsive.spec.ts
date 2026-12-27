@@ -136,9 +136,10 @@ test.describe('Mobile Responsive & Safe-Area Audit (iPhone 393x852)', () => {
       await page.keyboard.press('Escape');
       await expect(addCustDialog).toBeHidden({ timeout: 5000 });
 
-      const firstCustomerRow = page.locator('tbody tr').first();
-      if (await firstCustomerRow.isVisible().catch(() => false)) {
-        await firstCustomerRow.click();
+      const firstCustomerCard = page.locator('[data-testid="customer-mobile-card"]').first();
+      if (await firstCustomerCard.isVisible().catch(() => false)) {
+        await assertInsideViewport(page, firstCustomerCard, 'Customers: First Mobile Card');
+        await firstCustomerCard.click();
         const profileDialog = page.locator('[data-slot="dialog-content"]').first();
         await assertInsideViewport(page, profileDialog, 'Customers: Profile Modal', 8);
 
@@ -206,6 +207,23 @@ test.describe('Mobile Responsive & Safe-Area Audit (iPhone 393x852)', () => {
       await assertInsideViewport(page, addProdDialog, 'Inventory: Add Product Dialog', 8);
       await page.keyboard.press('Escape');
       await expect(addProdDialog).toBeHidden({ timeout: 5000 });
+
+      // Verify Mobile Inventory Card has Edit & Delete buttons 100% inside viewport!
+      const firstInvCard = page.locator('[data-testid="inventory-mobile-card"]').first();
+      if (await firstInvCard.isVisible().catch(() => false)) {
+        await assertInsideViewport(page, firstInvCard, 'Inventory: First Mobile Card');
+        const editBtn = firstInvCard.locator('button', { hasText: /Edit|Bedel/i });
+        const deleteBtn = firstInvCard.locator('button').last();
+        await assertInsideViewport(page, editBtn, 'Inventory: Mobile Edit Button');
+        await assertInsideViewport(page, deleteBtn, 'Inventory: Mobile Delete Button');
+
+        // Tap Edit to verify Edit Product modal opens cleanly
+        await editBtn.click();
+        const editProdDialog = page.locator('[data-slot="dialog-content"]');
+        await assertInsideViewport(page, editProdDialog, 'Inventory: Edit Product Dialog', 8);
+        await page.keyboard.press('Escape');
+        await expect(editProdDialog).toBeHidden({ timeout: 5000 });
+      }
     });
 
     await test.step('6. Invoices page', async () => {
