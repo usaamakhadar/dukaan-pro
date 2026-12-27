@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
-import { sanitizeBarcode } from '@/lib/barcode/barcode-utils';
+import { sanitizeBarcode, getBarcodeVariants } from '@/lib/barcode/barcode-utils';
 
 export const dynamic = 'force-dynamic';
 
@@ -46,12 +46,18 @@ export async function GET(
       );
     }
 
-    // 5. Query product by barcode or SKU under this tenant
+    // 5. Query product by barcode (including UPC-A / EAN-13 leading-zero variants) or SKU
+    const variants = getBarcodeVariants(cleanBarcode);
+    const orFilter = variants
+      .flatMap((v) => [`barcode.eq.${v}`, `sku.eq.${v}`])
+      .join(',');
+
     const { data: product, error: productError } = await supabase
       .from('products')
       .select('*')
       .eq('tenant_id', roleData.tenant_id)
-      .or(`barcode.eq.${cleanBarcode},sku.eq.${cleanBarcode}`)
+      .or(orFilter)
+      .limit(1)
       .maybeSingle();
 
     if (productError) {

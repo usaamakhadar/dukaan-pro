@@ -24,6 +24,11 @@ export default function BarcodeScannerCamera({ onScan, onClose, title = "Scan Ba
   const scannerRef = useRef<Html5Qrcode | null>(null);
   const lastScannedCodeRef = useRef<string>("");
   const lastScanTimeRef = useRef<number>(0);
+  const onScanRef = useRef(onScan);
+
+  useEffect(() => {
+    onScanRef.current = onScan;
+  }, [onScan]);
 
   const initStart = useCallback((cameraIdOrObj: string | MediaTrackConstraints, instance: Html5Qrcode) => {
     // Construct camera constraints - keep it simple to support all laptops and phones
@@ -50,7 +55,7 @@ export default function BarcodeScannerCamera({ onScan, onClose, title = "Scan Ba
               lastScanTimeRef.current = now;
               
               playSuccessBeep();
-              onScan(decodedText);
+              onScanRef.current(decodedText);
            }
         },
         () => { /* ignore */ }
@@ -72,7 +77,7 @@ export default function BarcodeScannerCamera({ onScan, onClose, title = "Scan Ba
     };
 
     tryStart(constraints);
-  }, [onScan]);
+  }, []);
 
   const startScannerWithId = useCallback((cameraIdOrObj: string | MediaTrackConstraints, instance: Html5Qrcode) => {
       if (instance.isScanning) {
@@ -136,7 +141,7 @@ export default function BarcodeScannerCamera({ onScan, onClose, title = "Scan Ba
          scannerRef.current.stop().catch(console.error);
       }
     };
-  }, [onScan, startScannerWithId]);
+  }, [startScannerWithId]);
 
   const flipCamera = () => {
      if (cameras.length > 1 && scannerRef.current) {
@@ -171,18 +176,19 @@ export default function BarcodeScannerCamera({ onScan, onClose, title = "Scan Ba
          <div id="html5-qr-reader" className="w-full z-10" style={{ border: 'none' }} />
       </div>
       
-      <div className="flex items-center justify-between w-full mt-4 max-w-md">
+      <div className="flex flex-wrap items-center justify-between gap-2 w-full mt-4 max-w-md pr-16 lg:pr-0">
          <p className="text-xs text-zinc-500 font-medium">
             Ku beeg kamarada Khadka Alaabta.
          </p>
          
          {cameras.length > 1 && (
             <button 
+               type="button"
                onClick={flipCamera} 
-               className="flex items-center bg-zinc-100 hover:bg-zinc-200 text-[#141b2d] px-3 py-2 rounded-lg text-xs font-bold transition-colors"
+               className="flex items-center bg-zinc-100 hover:bg-zinc-200 text-[#141b2d] px-3 py-2 rounded-lg text-xs font-bold transition-colors shrink-0"
             >
-               <RefreshCw className="h-4 w-4 mr-2" />
-               Wareeji Kamarada
+               <RefreshCw className="h-3.5 w-3.5 mr-1.5" />
+               Wareeji
             </button>
          )}
       </div>

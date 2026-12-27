@@ -3,7 +3,8 @@
  * Handles product caching, sequential scan queuing, API lookups, and retries.
  */
 
-import { sanitizeBarcode } from './barcode-utils';
+import { sanitizeBarcode, getBarcodeVariants } from './barcode-utils';
+import { createClient } from '@/lib/supabase/client';
 
 export interface BarcodeProduct {
   id: string;
@@ -45,8 +46,10 @@ class BarcodeService {
     let count = 0;
     products.forEach(p => {
       if (p.barcode) {
-        const key = p.barcode.trim().toUpperCase();
-        this.cache.set(key, p);
+        const variants = getBarcodeVariants(p.barcode);
+        variants.forEach((v) => {
+          this.cache.set(v, p);
+        });
         count++;
       }
       // Also index by SKU as fallback for hardware scanning internal codes
@@ -67,7 +70,9 @@ class BarcodeService {
    */
   public updateCacheEntry(product: BarcodeProduct): void {
     if (product.barcode) {
-      this.cache.set(product.barcode.trim().toUpperCase(), product);
+      getBarcodeVariants(product.barcode).forEach((v) => {
+        this.cache.set(v, product);
+      });
     }
     if (product.sku) {
       this.cache.set(product.sku.trim().toUpperCase(), product);
@@ -79,26 +84,64 @@ class BarcodeService {
    * Removes an entry from the cache.
    */
   public removeCacheEntry(barcode?: string, sku?: string): void {
-    if (barcode) this.cache.delete(barcode.trim().toUpperCase());
+    if (barcode) {
+      getBarcodeVariants(barcode).forEach((v) => this.cache.delete(v));
+    }
     if (sku) this.cache.delete(sku.trim().toUpperCase());
     debugLog(`Cache entry removed: ${barcode || sku}`);
   }
 
   /**
-   * Fast local lookup (<1ms).
+   * Fast local lookup (<1ms) with UPC-A / EAN-13 leading-zero equivalence.
    */
   public lookupLocal(barcode: string): BarcodeProduct | null {
-    const key = barcode.trim().toUpperCase();
-    const hit = this.cache.get(key) || null;
-    debugLog(`Local cache lookup for: ${barcode} - Result: ${hit ? 'HIT ✅' : 'MISS ❌'}`);
-    return hit;
+    const variants = getBarcodeVariants(barcode);
+    for (const key of variants) {
+      const hit = this.cache.get(key);
+      if (hit) {
+        debugLog(`Local cache lookup for: ${barcode} (matched ${key}) - Result: HIT ✅`);
+        return hit;
+      }
+    }
+    debugLog(`Local cache lookup for: ${barcode} - Result: MISS ❌`);
+    return null;
   }
 
   /**
-   * Performs an API lookup with silent retry behavior.
-   * Fallbacks to local cache on failure.
+   * Direct browser Supabase fallback when API route fails or returns 401/timeout on mobile PWA.
    */
-  public async lookupAPI(barcode: string, retries = 2): Promise<BarcodeProduct | null> {
+  private async lookupDirectSupabase(cleanBarcode: string): Promise<BarcodeProduct | null> {
+    const variants = getBarcodeVariants(cleanBarcode);
+    if (variants.length === 0) return null;
+
+    const supabase = createClient();
+    const orFilter = variants
+      .flatMap((v) => [`barcode.eq.${v}`, `sku.eq.${v}`])
+      .join(',');
+
+    const { data, error } = await supabase
+      .from('products')
+      .select('*, categories(name)')
+      .or(orFilter)
+      .limit(1)
+      .maybeSingle();
+
+    if (error) {
+      throw new Error(error.message);
+    }
+
+    if (data) {
+      this.updateCacheEntry(data as BarcodeProduct);
+      return data as BarcodeProduct;
+    }
+
+    return null;
+  }
+
+  /**
+   * Performs an API lookup with silent retry behavior and Supabase/local fallbacks.
+   */
+  public async lookupAPI(barcode: string, retries = 1): Promise<BarcodeProduct | null> {
     const cleanBarcode = sanitizeBarcode(barcode);
     if (!cleanBarcode) return null;
 
@@ -111,6 +154,8 @@ class BarcodeService {
       let lastError: Error | null = null;
       
       for (let attempt = 0; attempt <= retries; attempt++) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 5000);
         try {
           const startTime = performance.now();
           if (attempt > 0) {
@@ -119,9 +164,12 @@ class BarcodeService {
           
           const response = await fetch(`/api/products/barcode/${encodeURIComponent(cleanBarcode)}`, {
             method: 'GET',
+            credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json' },
-            signal: AbortSignal.timeout(4000) // 4 seconds timeout
+            signal: controller.signal
           });
+
+          clearTimeout(timer);
 
           if (!response.ok) {
             if (response.status === 404) {
@@ -140,18 +188,25 @@ class BarcodeService {
           }
           return product;
         } catch (err: unknown) {
+          clearTimeout(timer);
           const errMsg = err instanceof Error ? err.message : String(err);
           lastError = err instanceof Error ? err : new Error(errMsg);
           debugLog(`API attempt ${attempt} failed: ${errMsg}`);
-          // Wait slightly before retrying
           if (attempt < retries) {
-            await new Promise(resolve => setTimeout(resolve, 300 * attempt));
+            await new Promise(resolve => setTimeout(resolve, 250));
           }
         }
       }
 
-      // If all retries failed, log warning and attempt local cache fallback
-      console.warn(`Barcode API lookup failed for ${cleanBarcode}:`, lastError);
+      // Fallback 1: Direct authenticated Supabase client lookup (handles iOS PWA cookie/API edge cases)
+      try {
+        const directProduct = await this.lookupDirectSupabase(cleanBarcode);
+        return directProduct; // returns product OR cleanly null (Product not found)
+      } catch (directErr) {
+        console.warn(`Direct Supabase barcode lookup failed for ${cleanBarcode}:`, directErr);
+      }
+
+      // Fallback 2: Local cache fallback (offline mode)
       const localFallback = this.lookupLocal(cleanBarcode);
       if (localFallback) {
         debugLog(`Offline recovery: Fallback to local cache succeeded for ${cleanBarcode}`);

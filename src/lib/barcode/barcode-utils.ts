@@ -25,6 +25,37 @@ export function sanitizeBarcode(barcode: string): string {
 }
 
 /**
+ * Returns equivalent barcode variants to seamlessly bridge UPC-A (12-digit)
+ * and EAN-13 with leading zero (13-digit, e.g. "0634158938504" <-> "634158938504").
+ */
+export function getBarcodeVariants(barcode: string): string[] {
+  const clean = sanitizeBarcode(barcode).toUpperCase();
+  if (!clean) return [];
+
+  const variants = new Set<string>([clean]);
+
+  // 12-digit UPC-A -> also match 13-digit EAN-13 with leading "0"
+  if (/^\d{12}$/.test(clean)) {
+    variants.add(`0${clean}`);
+  }
+
+  // 13-digit EAN-13 starting with "0" -> also match 12-digit UPC-A without leading "0"
+  if (/^0\d{12}$/.test(clean)) {
+    variants.add(clean.slice(1));
+  }
+
+  // Numeric codes with leading zeros -> also match trimmed version (if >= 6 digits)
+  if (/^0+\d+$/.test(clean)) {
+    const trimmed = clean.replace(/^0+/, '');
+    if (trimmed.length >= 6) {
+      variants.add(trimmed);
+    }
+  }
+
+  return Array.from(variants);
+}
+
+/**
  * Calculates the EAN-13 check digit (the 13th digit) for a given 12-digit string.
  */
 export function calculateEAN13CheckDigit(digits12: string): number {
@@ -102,4 +133,43 @@ export function generateEAN13(existingBarcodes: string[] = []): string {
   const candidate12 = prefix + timestamp;
   const checkDigit = calculateEAN13CheckDigit(candidate12);
   return candidate12 + checkDigit.toString();
+}
+
+/**
+ * Generates a logical, human-readable sequential SKU from the product name.
+ * Examples:
+ *  - "Bottle Shake"     -> "BOS-001" (next: "BOS-002")
+ *  - "Red Bull Energy"  -> "RBE-001"
+ *  - "Milk"             -> "MIL-001"
+ */
+export function generateSKUFromName(name: string, existingSkus: string[] = []): string {
+  const words = (name || '')
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9\s]/g, '')
+    .split(/\s+/)
+    .filter(Boolean);
+
+  let prefix = 'PRD';
+  if (words.length >= 3) {
+    prefix = (words[0][0] + words[1][0] + words[2][0]).slice(0, 3);
+  } else if (words.length === 2) {
+    prefix = (words[0].slice(0, 2) + words[1][0]).slice(0, 3);
+  } else if (words.length === 1) {
+    prefix = words[0].slice(0, 3);
+  }
+
+  prefix = prefix.replace(/[^A-Z0-9]/g, '') || 'PRD';
+
+  const existingSet = new Set(existingSkus.map((s) => (s || '').trim().toUpperCase()));
+  let seq = 1;
+  while (seq < 10000) {
+    const candidate = `${prefix}-${String(seq).padStart(3, '0')}`;
+    if (!existingSet.has(candidate)) {
+      return candidate;
+    }
+    seq++;
+  }
+
+  return `${prefix}-${Date.now().toString().slice(-4)}`;
 }

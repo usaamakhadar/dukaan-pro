@@ -17,7 +17,7 @@ import {
 } from "@/components/ui/dialog";
 import { useLanguage } from "@/lib/i18n";
 import { createClient } from "@/lib/supabase/client";
-import { generateEAN13 } from "@/lib/barcode/barcode-utils";
+import { generateEAN13, generateSKUFromName } from "@/lib/barcode/barcode-utils";
 import CsvImporter from "@/components/CsvImporter";
 
 type Product = { 
@@ -66,6 +66,7 @@ export default function InventoryPage() {
   const [isCameraOpen, setIsCameraOpen] = useState(false);
   const [isImportOpen, setIsImportOpen] = useState(false);
   const [deleteProductTarget, setDeleteProductTarget] = useState<{ id: string; name: string } | null>(null);
+  const [isSkuManuallyEdited, setIsSkuManuallyEdited] = useState(false);
   
   // Control Forms
   const [formData, setFormData] = useState({ id: '', sku: '', name: '', price: '', stock: '', image_url: '', barcode: '', parent_product_id: '', breakdown_ratio: '' });
@@ -179,6 +180,7 @@ export default function InventoryPage() {
 
   const handleOpenAdd = () => {
     setFormData({ id: '', sku: '', name: '', price: '', stock: '', image_url: '', barcode: '', parent_product_id: '', breakdown_ratio: '' });
+    setIsSkuManuallyEdited(false);
     setIsAddOpen(true);
   };
 
@@ -186,13 +188,15 @@ export default function InventoryPage() {
     e.preventDefault();
     if (!tenantId) return;
 
-    if (!formData.name || !formData.sku || !formData.price || formData.stock === '') {
+    if (!formData.name || !formData.price || formData.stock === '') {
       toast.error(lang === 'en' ? "Please fill all fields. ⚠️" : "Fadlan buuxi dhammaan dhinacyada sheyga. ⚠️");
       return;
     }
+
+    const finalSku = (formData.sku.trim() || generateSKUFromName(formData.name, inventory.map(p => p.sku))).toUpperCase();
     
     // Check if SKU exists
-    if (inventory.some(p => p.sku.toUpperCase() === formData.sku.toUpperCase())) {
+    if (inventory.some(p => p.sku.toUpperCase() === finalSku)) {
       toast.error(lang === 'en' ? "SKU already exists!" : "SKU-gaan horay ayuu dukaanka ugu diiwaangashan yahay! Koodh kale keen.");
       return;
     }
@@ -212,7 +216,7 @@ export default function InventoryPage() {
 
     const productData = {
       tenant_id: tenantId,
-      sku: formData.sku.toUpperCase(),
+      sku: finalSku,
       barcode: formData.barcode ? formData.barcode.trim() : null,
       name: formData.name,
       price: parseFloat(formData.price || "0"),
@@ -594,17 +598,46 @@ export default function InventoryPage() {
                  placeholder="Leather Jacket"
                  className="bg-[#f9f9fb] h-11 border-zinc-200 text-[#141b2d]"
                  value={formData.name}
-                 onChange={(e) => setFormData({...formData, name: e.target.value})}
+                 onChange={(e) => {
+                   const nextName = e.target.value;
+                   setFormData((prev) => ({
+                     ...prev,
+                     name: nextName,
+                     sku: isSkuManuallyEdited
+                       ? prev.sku
+                       : nextName.trim()
+                         ? generateSKUFromName(nextName, inventory.map((p) => p.sku))
+                         : '',
+                   }));
+                 }}
               />
             </div>
             <div className="grid gap-2">
-              <label className="text-sm font-bold text-zinc-600">{t('sku')}</label>
+              <label className="text-sm font-bold text-zinc-600 flex justify-between items-center">
+                <span>{t('sku')}</span>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="h-6 px-2 text-zinc-500 hover:text-blue-600 font-bold text-xs"
+                  onClick={() => {
+                    const autoSku = generateSKUFromName(formData.name || 'PRD', inventory.map((p) => p.sku));
+                    setIsSkuManuallyEdited(false);
+                    setFormData((prev) => ({ ...prev, sku: autoSku }));
+                  }}
+                >
+                  ✨ Auto
+                </Button>
+              </label>
               <Input 
                 name="sku"
-                placeholder="e.g. PRD-001"
+                placeholder={lang === 'en' ? "Auto-generated from name (e.g. BOS-001)" : "Iskiis ayuu u samaysmaa (tusaale: BOS-001)"}
                 className="bg-[#f9f9fb] h-11 border-zinc-200 text-[#141b2d] uppercase"
                 value={formData.sku}
-                onChange={(e) => setFormData({...formData, sku: e.target.value})}
+                onChange={(e) => {
+                  setIsSkuManuallyEdited(e.target.value.trim().length > 0);
+                  setFormData({ ...formData, sku: e.target.value });
+                }}
               />
             </div>
             <div className="grid gap-2">
@@ -790,7 +823,24 @@ export default function InventoryPage() {
               />
             </div>
             <div className="grid gap-2">
-              <label className="text-sm font-bold text-zinc-600">{t('sku')}</label>
+              <label className="text-sm font-bold text-zinc-600 flex justify-between items-center">
+                <span>{t('sku')}</span>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="h-6 px-2 text-zinc-500 hover:text-blue-600 font-bold text-xs"
+                  onClick={() => {
+                    const autoSku = generateSKUFromName(
+                      formData.name || 'PRD',
+                      inventory.filter((p) => p.id !== formData.id).map((p) => p.sku)
+                    );
+                    setFormData((prev) => ({ ...prev, sku: autoSku }));
+                  }}
+                >
+                  ✨ Auto
+                </Button>
+              </label>
               <Input 
                 className="bg-[#f9f9fb] h-11 border-zinc-200 text-[#141b2d] uppercase"
                 value={formData.sku}
